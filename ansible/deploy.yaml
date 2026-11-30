@@ -1,0 +1,129 @@
+---
+- name: Deploy DAT6005 Study Planner
+  hosts: all
+  become: true
+  vars:
+    app_directory: /opt/dat6005-study-planner
+    grafana_admin_user: admin
+    grafana_admin_password: "{{ lookup('env', 'GRAFANA_ADMIN_PASSWORD') }}"
+
+  pre_tasks:
+    - name: Validate required release image
+      ansible.builtin.assert:
+        that:
+          - app_image is defined
+          - app_image | length > 0
+          - "':' in app_image"
+        fail_msg: Pass a versioned Docker Hub image using -e app_image=namespace/image:tag
+
+    - name: Validate Grafana password
+      ansible.builtin.assert:
+        that:
+          - grafana_admin_password | length >= 12
+        fail_msg: GRAFANA_ADMIN_PASSWORD must be supplied through the Jenkins credential.
+
+  tasks:
+    - name: Install container runtime packages
+      ansible.builtin.apt:
+        name:
+          - docker.io
+          - docker-compose-v2
+        state: present
+        update_cache: true
+
+    - name: Enable Docker
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Create deployment directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+      loop:
+        - "{{ app_directory }}"
+        - "{{ app_directory }}/monitoring"
+        - "{{ app_directory }}/monitoring/grafana"
+        - "{{ app_directory }}/monitoring/grafana/provisioning"
+        - "{{ app_directory }}/monitoring/grafana/provisioning/datasources"
+        - "{{ app_directory }}/monitoring/grafana/provisioning/dashboards"
+        - "{{ app_directory }}/monitoring/grafana/dashboards"
+
+    - name: Copy Azure Compose configuration
+      ansible.builtin.copy:
+        src: ../deploy/compose.azure.yaml
+        dest: "{{ app_directory }}/compose.yaml"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Copy Prometheus configuration
+      ansible.builtin.copy:
+        src: ../monitoring/prometheus.yml
+        dest: "{{ app_directory }}/monitoring/prometheus.yml"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Copy Grafana provisioning
+      ansible.builtin.copy:
+        src: ../monitoring/grafana/provisioning/
+        dest: "{{ app_directory }}/monitoring/grafana/provisioning/"
+        owner: root
+        group: root
+        mode: preserve
+        directory_mode: "0755"
+
+    - name: Copy Grafana dashboards
+      ansible.builtin.copy:
+        src: ../monitoring/grafana/dashboards/
+        dest: "{{ app_directory }}/monitoring/grafana/dashboards/"
+        owner: root
+        group: root
+        mode: preserve
+        directory_mode: "0755"
+
+    - name: Write deployment environment without logging secrets
+      ansible.builtin.copy:
+        dest: "{{ app_directory }}/.env"
+        owner: root
+        group: root
+        mode: "0600"
+        content: |
+          APP_IMAGE={{ app_image }}
+          GRAFANA_ADMIN_USER={{ grafana_admin_user }}
+          GRAFANA_ADMIN_PASSWORD={{ grafana_admin_password }}
+      no_log: true
+
+    - name: Pull released images
+      ansible.builtin.command:
+        cmd: docker compose pull
+        chdir: "{{ app_directory }}"
+      changed_when: true
+
+    - name: Apply deployment
+      ansible.builtin.command:
+        cmd: docker compose up -d --remove-orphans
+        chdir: "{{ app_directory }}"
+      changed_when: true
+
+    - name: Wait for application health
+      ansible.builtin.uri:
+        url: http://localhost:8080/q/health/ready
+        method: GET
+        status_code: 200
+        return_content: true
+      register: health_response
+      retries: 20
+      delay: 5
+      until:
+        - health_response.status == 200
+        - "'UP' in health_response.content"
+
+    - name: Show deployed release
+      ansible.builtin.debug:
+        msg: "Successfully deployed {{ app_image }} to {{ inventory_hostname }}"

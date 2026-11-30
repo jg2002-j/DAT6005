@@ -1,0 +1,10 @@
+target/
+.idea/
+.vscode/
+*.iml
+.env
+deployment-evidence/
+jenkins/jenkins_home/
+*.pem
+*.key
+inventory.ini

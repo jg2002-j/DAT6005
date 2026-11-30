@@ -1,0 +1,222 @@
+# DAT6005 Study Planner
+
+A deliberately small Java application for demonstrating a complete DevOps lifecycle in DAT6005 WRIT1.
+
+## Case-study problem
+
+Students need a simple way to record module tasks and see whether study work is outstanding. The application exposes a REST API that stores tasks in memory and provides health and monitoring endpoints.
+
+The small scope leaves enough assignment time to implement and critically evaluate CI/CD, deployment and monitoring rather than spending most of the work on application features.
+
+## User stories
+
+- As a student, I want to create a study task with a module and due date.
+- As a student, I want to list my tasks.
+- As a student, I want to mark a task complete.
+- As a student, I want to delete a task.
+- As a student, I want a completion summary.
+- As an operator, I want health and metrics endpoints so that I can detect failure.
+- As a developer, I want each change built and tested automatically.
+- As a release owner, I want one versioned image promoted through staging and production.
+
+## Technology
+
+- Java 21
+- Maven 3.9.16 through Maven Wrapper
+- Quarkus 3.40 LTS
+- Jakarta REST, CDI and Bean Validation
+- JUnit unit tests and packaged fast-JAR integration tests with REST Assured
+- JaCoCo with a 70% line-coverage gate
+- SmallRye OpenAPI and Swagger UI
+- SmallRye Health and Micrometer
+- Docker and Docker Compose
+- Jenkins Pipeline
+- Docker Hub
+- Ansible
+- Azure Linux VMs
+- Prometheus and Grafana
+
+## API
+
+| Method | Path | Purpose |
+|---|---|---|
+| `POST` | `/api/tasks` | Create a task |
+| `GET` | `/api/tasks` | List tasks |
+| `GET` | `/api/tasks/{id}` | Get one task |
+| `PATCH` | `/api/tasks/{id}/complete` | Mark a task complete |
+| `DELETE` | `/api/tasks/{id}` | Delete a task |
+| `GET` | `/api/tasks/summary` | Return completion totals |
+| `GET` | `/q/health/ready` | Readiness health |
+| `GET` | `/q/metrics` | Prometheus metrics |
+| `GET` | `/q/openapi` | Generated OpenAPI document |
+| `GET` | `/q/swagger-ui/` | Interactive Swagger UI |
+
+Example request:
+
+```json
+{
+  "title": "Write lifecycle section",
+  "module": "DAT6005",
+  "dueDate": "2027-01-31"
+}
+```
+
+## Build on Windows
+
+No global Maven installation is required:
+
+```powershell
+.\mvnw.cmd clean verify
+```
+
+Outputs:
+
+- Quarkus fast-JAR: `target\quarkus-app\quarkus-run.jar`
+- JUnit reports: `target\surefire-reports`
+- coverage report: `target\jacoco-report\index.html`
+- generated API specifications: `target\openapi`
+
+Run:
+
+```powershell
+.\mvnw.cmd quarkus:dev
+```
+
+Test:
+
+```powershell
+curl.exe http://localhost:8080/q/health/ready
+curl.exe http://localhost:8080/api/tasks
+```
+
+Open Swagger UI at http://localhost:8080/q/swagger-ui/.
+
+## Run the local monitored stack
+
+Create local environment settings:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Edit `.env` and replace the Grafana password and Docker Hub placeholder.
+
+Start:
+
+```powershell
+docker compose pull prometheus grafana
+docker compose up -d --build --wait
+docker compose ps
+```
+
+Open:
+
+- application health: http://localhost:8080/q/health/ready
+- Swagger UI: http://localhost:8080/q/swagger-ui/
+- Prometheus targets: http://localhost:9090/targets
+- Grafana: http://localhost:3000
+
+If host port 3000 is already occupied, set `GRAFANA_PORT=3001` in `.env`. Do not change the container side of the Compose mapping: it must remain `"${GRAFANA_PORT:-3000}:3000"`.
+
+Pull only the two external monitoring services. A plain `docker compose pull` also attempts to download the locally built application image from Docker Hub.
+
+Stop:
+
+```powershell
+docker compose down
+```
+
+Use `docker compose down --volumes` only when intentionally deleting monitoring history.
+
+## Jenkins
+
+Start the custom Jenkins container:
+
+```powershell
+docker compose -f jenkins\compose.yaml up -d --build
+```
+
+Open http://localhost:8081 and follow `jenkins/README.md`.
+
+The pipeline:
+
+1. checks out the Git commit;
+2. creates release version `1.0.<build>-<commit>`;
+3. runs Maven build, tests and coverage gate;
+4. archives JUnit, coverage and JAR evidence;
+5. builds and smoke-tests a Docker image;
+6. pushes the main-branch release to Docker Hub;
+7. deploys staging with Ansible;
+8. checks staging health;
+9. waits for production approval;
+10. deploys the same image tag to production;
+11. checks production health.
+
+GitHub is used only for source control and webhooks. No GitHub Actions workflow is included.
+
+## Azure deployment
+
+The playbook targets supported Ubuntu Azure VMs over SSH:
+
+```bash
+ansible-playbook \
+  -i "AZURE_VM_HOST," \
+  ansible/deploy.yaml \
+  -e "ansible_user=azureuser" \
+  -e "app_image=DOCKERHUB_USER/dat6005-study-planner:VERSION"
+```
+
+`GRAFANA_ADMIN_PASSWORD` must be supplied as an environment variable. Jenkins supplies it from a secret-text credential.
+
+The playbook installs Docker, copies deployment configuration, applies the versioned image and verifies health.
+
+## Monitoring
+
+The application exports:
+
+- Quarkus HTTP/JVM/process metrics;
+- `study_tasks_created_total`;
+- `study_tasks_completed_total`;
+- `study_tasks_current`.
+
+Prometheus scrapes the application every 15 seconds. Grafana automatically provisions its data source and the **DAT6005 Study Planner** dashboard.
+
+## Rollback
+
+Redeploy a previous successful image tag:
+
+```bash
+ansible-playbook \
+  -i "AZURE_VM_HOST," \
+  ansible/deploy.yaml \
+  -e "ansible_user=azureuser" \
+  -e "app_image=DOCKERHUB_USER/dat6005-study-planner:PREVIOUS_VERSION"
+```
+
+Record the previous tag, rollback start time, health-restoration time and result.
+
+## Important limitations
+
+- Data is in memory and resets when the application restarts.
+- Jenkins uses its controller as the build agent for coursework simplicity.
+- Jenkins is given access to the Docker socket, which is powerful and should be more tightly isolated in production.
+- Prometheus and Grafana are deployed per environment rather than centrally.
+- Azure infrastructure is created manually; infrastructure as code would be a valuable future improvement.
+- Swagger UI is deliberately included in the production-mode image for assessment evidence; a real service should assess whether it must be authenticated or disabled externally.
+- Authentication is outside this small case study's scope.
+
+These are intentional trade-offs to discuss in the report rather than hide.
+
+## Evidence safety
+
+Never commit or capture:
+
+- passwords or tokens;
+- private SSH keys;
+- `.env`;
+- real `inventory.ini`;
+- Jenkins initial password;
+- ngrok token;
+- cloud credentials.
+
+Use Jenkins Credentials and redact personal/cloud identifiers in screenshots.

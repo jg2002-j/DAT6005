@@ -1,0 +1,10 @@
+credentials-binding
+git
+github
+github-branch-source
+junit
+pipeline-stage-view
+ssh-agent
+timestamper
+workflow-aggregator
+ws-cleanup
