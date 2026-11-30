@@ -391,7 +391,7 @@ In GitHub:
 3. Add:
 
 ```text
-https://YOUR_NGROK_HOST/github-webhook/
+https://proactive-magnetism-barbecue.ngrok-free.dev/github-webhook/
 ```
 
 4. Select `application/json`.
