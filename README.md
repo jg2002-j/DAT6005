@@ -33,7 +33,7 @@ The small scope leaves enough assignment time to implement and critically evalua
 - Jenkins Pipeline
 - Docker Hub
 - Ansible
-- AWS Academy EC2 instances
+- three Amazon Linux 2023 EC2 instances in a personal AWS account
 - Prometheus and Grafana
 
 ## API
@@ -145,7 +145,7 @@ Open http://localhost:8081 and follow `jenkins/README.md`.
 The pipeline:
 
 1. checks out the Git commit;
-2. creates release version `1.0.<build>-<commit>`;
+2. creates a release version such as `1.0.12-a1b2c3d4`;
 3. runs Maven build, tests and coverage gate;
 4. archives JUnit, coverage and JAR evidence;
 5. builds and smoke-tests a Docker image using Docker health plus in-container endpoint checks;
@@ -160,19 +160,19 @@ GitHub is used only for source control and webhooks. No GitHub Actions workflow 
 
 ## AWS EC2 deployment
 
-The playbook targets supported Ubuntu EC2 instances over SSH:
+The deployment follows the Workshop 9 topology:
 
-```bash
-ansible-playbook \
-  -i "EC2_PUBLIC_IP," \
-  ansible/deploy.yaml \
-  -e "ansible_user=ubuntu" \
-  -e "app_image=DOCKERHUB_USER/dat6005-study-planner:VERSION"
+```text
+Jenkins → public SSH → Amazon Linux Ansible control node
+                          ├── private SSH → staging
+                          └── private SSH → production
 ```
 
 `GRAFANA_ADMIN_PASSWORD` must be supplied as an environment variable. Jenkins supplies it from a secret-text credential.
 
-The playbook installs Docker, copies deployment configuration, applies the versioned image and verifies health. The starter expects the Docker Hub application repository to be public; private repositories require an additional secure registry-login step.
+The Jenkins pipeline installs Ansible on the control node, generates an inventory from build parameters, forwards the EC2 SSH identity, validates connectivity and runs the playbook. The playbook installs Docker and Compose on the two managed nodes, applies the versioned `jg2002/dat6005-study-planner` image and verifies health.
+
+The Docker Hub repository must be public for the managed nodes to pull it without another stored credential.
 
 ## Monitoring
 
@@ -187,14 +187,21 @@ Prometheus scrapes the application every 15 seconds. Grafana automatically provi
 
 ## Rollback
 
-Redeploy a previous successful image tag:
+On the Ansible control node, redeploy a previous successful image tag:
 
 ```bash
+cd ~/dat6005-deployment
+read -r -s -p "Grafana administrator password: " GRAFANA_ADMIN_PASSWORD
+export GRAFANA_ADMIN_PASSWORD
+echo
+
+read -r -p "Previous Docker Hub image tag: " previous_tag
+
 ansible-playbook \
-  -i "EC2_PUBLIC_IP," \
+  -i ansible/inventory.ini \
   ansible/deploy.yaml \
-  -e "ansible_user=ubuntu" \
-  -e "app_image=DOCKERHUB_USER/dat6005-study-planner:PREVIOUS_VERSION"
+  --limit production \
+  -e "app_image=jg2002/dat6005-study-planner:${previous_tag}"
 ```
 
 Record the previous tag, rollback start time, health-restoration time and result.
@@ -205,7 +212,7 @@ Record the previous tag, rollback start time, health-restoration time and result
 - Jenkins uses its controller as the build agent for coursework simplicity.
 - Jenkins is given access to the Docker socket, which is powerful and should be more tightly isolated in production.
 - Prometheus and Grafana are deployed per environment rather than centrally.
-- AWS Academy EC2 infrastructure is created manually; infrastructure as code would be a valuable future improvement.
+- AWS EC2 infrastructure is created manually; infrastructure as code would be a valuable future improvement.
 - Swagger UI is deliberately included in the production-mode image for assessment evidence; a real service should assess whether it must be authenticated or disabled externally.
 - Authentication is outside this small case study's scope.
 

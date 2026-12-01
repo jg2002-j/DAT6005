@@ -6,12 +6,13 @@
 
 ## Title page
 
-- Student ID: `[STUDENT ID]`
+- Student ID: `ST20313779`
 - Module: DAT6005
 - Assessment: WRIT1 — DevOps Implementation Report
 - Case study: Study Planner API
-- Word count: `[FINAL COUNT]`
-- Submission date: `[MOODLE DEADLINE]`
+- Word count: enter the final Microsoft Word count after editing; target 3,000 words
+- Submission deadline: Friday 18 December 2026 at 4:00 pm
+- Submission filename: `ST20313779 DAT6005 WRIT1.pdf`
 
 Do not include confidential credentials or unnecessary personal information.
 
@@ -22,6 +23,29 @@ Generate this automatically in Word after applying heading styles.
 ## List of figures and tables
 
 Use numbered captions and refer to every figure/table from the main text.
+
+## Recommended main-body evidence set
+
+The implementation plan lists all supporting screenshots. Use a smaller, readable set in the report:
+
+| Suggested figure | Source evidence | Main claim |
+|---|---|---|
+| Figure 1 — solution/lifecycle architecture | Create from the final three-instance topology | Explains the complete system |
+| Figure 2 — repository and commit history | `20-github-repository.png`, `21-github-commit-history.png` | Version-controlled incremental development |
+| Figure 3 — Maven tests and coverage | `04-maven-build-success.png`, `05-jacoco-coverage.png` | Automated testing and quality gate |
+| Figure 4 — Swagger UI case study | `07-swagger-ui.png`, `08-swagger-execute.png` | Working application functionality |
+| Figure 5 — local monitored stack | `11-compose-services.png`, `13-prometheus-target-up.png`, `14-grafana-dashboard.png` | Containerised operation and monitoring |
+| Figure 6 — event-driven trigger | `25-github-webhook-200.png`, `26-ngrok-webhook.png`, `27-jenkins-github-trigger.png` | Git push automatically starts Jenkins |
+| Figure 7 — CI and released image | `28-jenkins-stage-view.png`, `31-dockerhub-release-tag.png` | Automated build, test and release |
+| Figure 8 — AWS topology/security | `35-ec2-three-instance-topology.png`, `36-control-security-group.png`, `37-managed-security-group.png` | IaaS environments and network controls |
+| Figure 9 — Ansible readiness | `41-ansible-version-control-node.png`, `42-ansible-syntax-check.png`, `43-ansible-ping.png` | Control/managed-node configuration |
+| Figure 10 — staging deployment | `47-staging-ansible-recap.png`, `48-staging-health.png` | Automated staging and verification |
+| Figure 11 — controlled production promotion | `49-production-approval.png`, `50-same-image-promotion.png`, `51-production-ansible-recap.png` | Continuous delivery and immutable promotion |
+| Figure 12 — operational monitoring | `52-production-swagger.png`, cloud Grafana dashboard | Deployed functionality and feedback |
+| Figure 13 — rollback | `55-previous-image-tag.png`, `56-rollback-ansible-recap.png`, `57-rollback-health-restored.png` | Automated recovery |
+| Figure 14 — selected troubleshooting evidence | `16-grafana-port-challenge.png`, `32-buildkit-challenge.png`, `33-smoke-network-challenge.png` | Critical problem solving |
+
+Combine related screenshots into labelled figures so they remain readable. Place extra evidence in your retained evidence folder, not automatically in an appendix.
 
 ---
 
@@ -56,7 +80,7 @@ Possible sources:
 - Jenkins Pipeline documentation.
 - DAT6005 lecture material.
 
-**Evidence/citation placeholders:** `[CITATION]`
+Support the definition and claims with Harvard citations from the books and authoritative technical documentation actually used.
 
 ---
 
@@ -94,10 +118,10 @@ Insert:
 - lifecycle diagram showing GitHub → Jenkins → Docker Hub → AWS EC2;
 - short explanation of staging and production.
 
-**Figure placeholders:**
+Use:
 
-- `[FIGURE 1: APPLICATION ARCHITECTURE]`
-- `[FIGURE 2: CI/CD ARCHITECTURE]`
+- Figure 1: an application component diagram based on the Quarkus resource, service, health, metrics and Swagger UI;
+- Figure 2: the final GitHub → Jenkins → Docker Hub → EC2 control node → staging/production architecture.
 
 ---
 
@@ -126,10 +150,10 @@ Risks to discuss:
 
 Explain how work was split into small, testable increments.
 
-**Evidence:**
+Evidence:
 
-- `[FIGURE: TASK BOARD OR TIMELINE]`
-- `[TABLE: RISKS AND MITIGATIONS]`
+- a task-board or timeline screenshot captured during planning;
+- a completed risks-and-mitigations table using the risks listed above.
 
 ## 3.2 Code — approximately 220 words
 
@@ -162,11 +186,11 @@ Evaluate the API documentation decision:
 - it is included in production mode for coursework evidence;
 - a real service should restrict, authenticate or disable public documentation according to its threat model.
 
-**Evidence:**
+Evidence:
 
-- `[FIGURE: VS CODE PROJECT]`
-- `[FIGURE: GIT COMMIT HISTORY]`
-- `[CODE EXCERPT: IMPORTANT IMPLEMENTATION]`
+- `20-github-repository.png`;
+- `21-github-commit-history.png`;
+- one short excerpt from `StudyTaskResource` or `StudyTaskService`.
 
 ## 3.3 Build — approximately 200 words
 
@@ -187,11 +211,11 @@ Evaluate:
 - cost of longer builds;
 - benefit of a smaller runtime image.
 
-**Evidence:**
+Evidence:
 
-- `[FIGURE: SUCCESSFUL MAVEN BUILD]`
-- `[FIGURE: JAR ARTEFACT]`
-- `[FIGURE: DOCKER IMAGE LAYERS/SIZE]`
+- `04-maven-build-success.png`;
+- `06-quarkus-fast-jar.png`;
+- `10-docker-image-build.png` and `12-docker-images.png`.
 
 ## 3.4 Test — approximately 250 words
 
@@ -221,18 +245,18 @@ Critically state:
 - a small test suite cannot prove all behaviour;
 - production tests would need security, resilience and performance coverage.
 
-**Evidence:**
+Evidence:
 
-- `[FIGURE: JUNIT RESULTS]`
-- `[FIGURE: JACOCO REPORT]`
-- `[FIGURE: FAILED THEN FIXED PIPELINE]`
-- `[CODE EXCERPT: REPRESENTATIVE TEST]`
+- `29-jenkins-test-results.png`;
+- `05-jacoco-coverage.png`;
+- a combined failed/fixed Jenkins figure using `32-buildkit-challenge.png` or `33-smoke-network-challenge.png`;
+- a short excerpt from `StudyTaskServiceTest` or `StudyTaskResourceIT`.
 
 ## 3.5 Release — approximately 200 words
 
 Explain:
 
-- Jenkins creates `1.0.<build>-<commit>`;
+- Jenkins creates a traceable version such as `1.0.12-a1b2c3d4`, combining build 12 and a shortened commit;
 - the Maven project version is updated in the workspace;
 - Docker image receives the same version;
 - image is pushed to Docker Hub;
@@ -250,18 +274,19 @@ Discuss immutable promotion:
 - staging and production use the same image tag;
 - rebuilding separately would introduce uncertainty.
 
-**Evidence:**
+Evidence:
 
-- `[FIGURE: JENKINS RELEASE VERSION]`
-- `[FIGURE: DOCKER HUB TAG]`
-- `[TABLE: COMMIT, BUILD, IMAGE AND ENVIRONMENT]`
+- `31-dockerhub-release-tag.png`;
+- `50-same-image-promotion.png`;
+- a completed table recording the actual commit, Jenkins build, image and environments.
 
 ## 3.6 Deploy — approximately 300 words
 
 Explain:
 
-- AWS Academy staging and production EC2 instances;
-- Jenkins container as the Ansible control node and EC2 as managed nodes;
+- personal AWS account funded by USD 100 student credit;
+- Amazon Linux 2023 control, staging and production EC2 instances;
+- the first EC2 instance as the Ansible control node and the other two as managed nodes;
 - Jenkins SSH credential;
 - Ansible inventory/host parameters;
 - playbook tasks;
@@ -272,7 +297,7 @@ Explain:
 - health verification;
 - manual production approval.
 
-Explain why temporary AWS Academy API credentials were not embedded in Jenkins: the instances were created through the lab console and subsequent deployment used pinned SSH host keys.
+Explain why AWS account credentials were not embedded in Jenkins: the instances were created through the AWS Console and subsequent deployment used one Jenkins-managed EC2 SSH key with agent forwarding and pinned host keys.
 
 Explain the webhook:
 
@@ -287,7 +312,7 @@ Evaluate deployment strategy:
 - compare with blue-green or canary;
 - explain why the simpler approach is proportionate.
 
-Evaluate Learner Lab constraints such as budget, temporary sessions, changing public IP addresses and the need to stop/terminate unused instances.
+Evaluate personal-account constraints such as finite student credit, delayed billing data, changing public IP addresses and the need to stop/terminate unused instances.
 
 Include rollback:
 
@@ -295,13 +320,13 @@ Include rollback:
 - playbook redeployment;
 - measured recovery time.
 
-**Evidence:**
+Evidence:
 
-- `[FIGURE: SUCCESSFUL GITHUB WEBHOOK]`
-- `[FIGURE: STAGING ANSIBLE OUTPUT]`
-- `[FIGURE: PRODUCTION APPROVAL]`
-- `[FIGURE: PRODUCTION DEPLOYMENT]`
-- `[FIGURE: ROLLBACK]`
+- `25-github-webhook-200.png`;
+- `43-ansible-ping.png` and `47-staging-ansible-recap.png`;
+- `49-production-approval.png`;
+- `50-same-image-promotion.png` and `51-production-ansible-recap.png`;
+- `56-rollback-ansible-recap.png`.
 
 ## 3.7 Operate — approximately 220 words
 
@@ -331,7 +356,7 @@ Critically evaluate:
 - no high availability;
 - SSH and exposed ports require strict firewall rules.
 
-**Evidence:** `[FIGURE: CONTAINER HEALTH AND LOGS]`
+Evidence: `53-ec2-running-containers.png` plus a short sanitised container-log excerpt.
 
 ## 3.8 Monitor — approximately 230 words
 
@@ -363,11 +388,11 @@ Critically evaluate:
 - per-VM monitoring is not centralised;
 - useful future work includes alerts, central logs and distributed traces.
 
-**Evidence:**
+Evidence:
 
-- `[FIGURE: PROMETHEUS TARGET UP]`
-- `[FIGURE: GRAFANA DASHBOARD]`
-- `[FIGURE: FAILURE/RECOVERY SIGNAL]`
+- `13-prometheus-target-up.png` for the local baseline and an equivalent EC2 target screenshot;
+- `14-grafana-dashboard.png` and the production Grafana dashboard;
+- `57-rollback-health-restored.png` or a monitored stop/recovery figure.
 
 ---
 
@@ -377,14 +402,12 @@ Use a structured table before detailed analysis:
 
 | Challenge | Cause | Investigation | Solution | Evidence/learning |
 |---|---|---|---|---|
-| Docker engine unavailable initially | Docker Desktop stopped | Client existed but API failed | Start engine and verify server | `[EVIDENCE]` |
-| Grafana image could not be pulled | Requested `13.4.0` tag did not exist | Compared Compose output with registry tags | Pin verified `13.3.2` release | `[EVIDENCE]` |
-| Grafana returned an empty response | Host port was mapped to container port 3001 although Grafana listened on 3000 | Compared `docker compose ps` with Grafana logs | Map host 3001 to container 3000 | `[EVIDENCE]` |
-| Jenkins smoke test timed out | `localhost` inside the Jenkins container referred to Jenkins, while the application was a sibling container | Compared the successful `docker run` identifier with repeated failed health requests | Poll Docker health and run endpoint checks through `docker exec` | `[EVIDENCE]` |
-| Jenkins webhook cannot reach local VM | NAT/private network | GitHub delivery failure | ngrok HTTPS tunnel | `[EVIDENCE]` |
-| Jenkins requires deployment secrets | Credentials cannot be committed | Security review | Jenkins Credentials and masking | `[EVIDENCE]` |
-| Deployment fails | `[ACTUAL CAUSE]` | Logs and Ansible output | `[ACTUAL FIX]` | `[EVIDENCE]` |
-| Monitoring metric absent | `[ACTUAL CAUSE]` | Prometheus query/target | `[ACTUAL FIX]` | `[EVIDENCE]` |
+| Docker engine unavailable initially | Docker Desktop stopped | Client existed but API failed | Start engine and verify server | `02-docker-engine-running.png` supports the resolved state |
+| Grafana image could not be pulled | Requested `13.4.0` tag did not exist | Compared Compose output with registry tags | Pin verified `13.3.2` release | Include the sanitised failed/passed pull output if retained |
+| Grafana returned an empty response | Host port was mapped to container port 3001 although Grafana listened on 3000 | Compared `docker compose ps` with Grafana logs | Map host 3001 to container 3000 | `16-grafana-port-challenge.png` |
+| Jenkins image build failed | BuildKit cache mounts were sent to the legacy builder | Read the Docker error and inspected the Jenkins Docker CLI plugins | Add Buildx and use `docker buildx build --load` | `32-buildkit-challenge.png` |
+| Jenkins smoke test timed out | `localhost` inside Jenkins referred to Jenkins while the application was a sibling container | Compared the successful container ID with repeated failed requests | Poll Docker health and check endpoints through `docker exec` | `33-smoke-network-challenge.png` |
+| GitHub could not initially trigger useful work | A webhook cannot create a Jenkins job | Checked webhook delivery and Jenkins job configuration | Create/scan the Multibranch Pipeline before retesting | `25-github-webhook-200.png` and `27-jenkins-github-trigger.png` |
 
 For two or three genuine challenges:
 
@@ -469,10 +492,11 @@ Minimum source groups:
 
 Avoid relying mainly on Medium posts or YouTube videos. Use those as supporting learning resources and cite authoritative sources for technical claims.
 
-Example placeholders:
+Reference-format examples to verify against Cite Them Right:
 
-- `[AUTHOR] ([YEAR]) [TITLE]. Available at: [URL] (Accessed: [DATE]).`
-- `[BOOK AUTHOR] ([YEAR]) *[BOOK TITLE]*. [EDITION]. [PLACE]: [PUBLISHER].`
+- Jenkins (n.d.) *Pipeline*. Available at: https://www.jenkins.io/doc/book/pipeline/ (Accessed: 1 December 2026).
+- Quarkus (n.d.) *Using OpenAPI and Swagger UI*. Available at: https://quarkus.io/guides/openapi-swaggerui/ (Accessed: 1 December 2026).
+- Forsgren, N., Humble, J. and Kim, G. (2018) *Accelerate: The science of lean software and DevOps*. Portland, OR: IT Revolution.
 
 ---
 

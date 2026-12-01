@@ -15,19 +15,34 @@ pipeline {
             description: 'Deploy a successful main-branch image to staging and production.'
         )
         string(
-            name: 'STAGING_HOST',
+            name: 'CONTROL_HOST',
             defaultValue: '',
-            description: 'Public IPv4 address or DNS name of the AWS EC2 staging instance.'
+            description: 'Public IPv4 address or DNS name of the Amazon Linux Ansible control node.'
         )
         string(
-            name: 'PRODUCTION_HOST',
+            name: 'STAGING_PRIVATE_HOST',
             defaultValue: '',
-            description: 'Public IPv4 address or DNS name of the AWS EC2 production instance.'
+            description: 'Private IPv4 address of the staging managed node.'
+        )
+        string(
+            name: 'PRODUCTION_PRIVATE_HOST',
+            defaultValue: '',
+            description: 'Private IPv4 address of the production managed node.'
+        )
+        string(
+            name: 'STAGING_PUBLIC_HOST',
+            defaultValue: '',
+            description: 'Public IPv4 address used by Jenkins to verify staging.'
+        )
+        string(
+            name: 'PRODUCTION_PUBLIC_HOST',
+            defaultValue: '',
+            description: 'Public IPv4 address used by Jenkins to verify production.'
         )
         string(
             name: 'EC2_USER',
-            defaultValue: 'ubuntu',
-            description: 'SSH user for the selected Ubuntu EC2 AMI.'
+            defaultValue: 'ec2-user',
+            description: 'SSH user for Amazon Linux 2023.'
         )
     }
 
@@ -189,13 +204,106 @@ pipeline {
             }
             steps {
                 script {
-                    if (!params.STAGING_HOST?.trim()
-                            || !params.PRODUCTION_HOST?.trim()
+                    if (!params.CONTROL_HOST?.trim()
+                            || !params.STAGING_PRIVATE_HOST?.trim()
+                            || !params.PRODUCTION_PRIVATE_HOST?.trim()
+                            || !params.STAGING_PUBLIC_HOST?.trim()
+                            || !params.PRODUCTION_PUBLIC_HOST?.trim()
                             || !params.EC2_USER?.trim()) {
-                        error('AWS EC2 host and user parameters are required for deployment.')
+                        error('Control, managed-node, verification and EC2 user parameters are required.')
                     }
                 }
                 sh 'ansible-playbook --syntax-check ansible/deploy.yaml'
+            }
+        }
+
+        stage('Prepare Ansible control node') {
+            when {
+                allOf {
+                    branch 'main'
+                    expression { params.DEPLOY_TO_AWS }
+                }
+            }
+            steps {
+                withCredentials([
+                    file(
+                        credentialsId: 'aws-control-known-hosts',
+                        variable: 'AWS_CONTROL_KNOWN_HOSTS'
+                    ),
+                    file(
+                        credentialsId: 'aws-managed-known-hosts',
+                        variable: 'AWS_MANAGED_KNOWN_HOSTS'
+                    )
+                ]) {
+                    sshagent(credentials: ['aws-ec2-ssh-key']) {
+                        sh '''
+                            rm -rf deployment-bundle deployment-bundle.tgz
+                            mkdir -p deployment-bundle
+                            cp -R ansible deploy monitoring deployment-bundle/
+
+                            cat > deployment-bundle/ansible/inventory.ini <<EOF
+[staging]
+staging-node ansible_host=${STAGING_PRIVATE_HOST} ansible_user=${EC2_USER}
+
+[production]
+production-node ansible_host=${PRODUCTION_PRIVATE_HOST} ansible_user=${EC2_USER}
+
+[webservers:children]
+staging
+production
+EOF
+
+                            tar -czf deployment-bundle.tgz deployment-bundle
+
+                            install -d -m 700 "${HOME}/.ssh"
+                            install -m 600 \
+                              "${AWS_CONTROL_KNOWN_HOSTS}" \
+                              "${HOME}/.ssh/known_hosts"
+
+                            ssh -A -o BatchMode=yes \
+                              "${EC2_USER}@${CONTROL_HOST}" 'bash -se' <<'EOF'
+set -e
+sudo dnf install -y python3 python3-pip tar
+if [ ! -d "${HOME}/ansible-venv" ]; then
+  python3 -m venv "${HOME}/ansible-venv"
+fi
+"${HOME}/ansible-venv/bin/pip" install --upgrade pip
+"${HOME}/ansible-venv/bin/pip" install ansible-core==2.19.15
+mkdir -p "${HOME}/dat6005-deployment"
+EOF
+
+                            scp -o BatchMode=yes \
+                              deployment-bundle.tgz \
+                              "${EC2_USER}@${CONTROL_HOST}:~/deployment-bundle.tgz"
+                            scp -o BatchMode=yes \
+                              "${AWS_MANAGED_KNOWN_HOSTS}" \
+                              "${EC2_USER}@${CONTROL_HOST}:~/managed-known-hosts"
+
+                            ssh -A -o BatchMode=yes \
+                              "${EC2_USER}@${CONTROL_HOST}" 'bash -se' <<'EOF'
+set -e
+rm -rf "${HOME}/dat6005-deployment"
+mkdir -p "${HOME}/dat6005-deployment" "${HOME}/.ssh"
+tar -xzf "${HOME}/deployment-bundle.tgz" \
+  -C "${HOME}/dat6005-deployment" \
+  --strip-components=1
+install -m 600 \
+  "${HOME}/managed-known-hosts" \
+  "${HOME}/.ssh/known_hosts"
+cd "${HOME}/dat6005-deployment"
+"${HOME}/ansible-venv/bin/ansible" --version
+"${HOME}/ansible-venv/bin/ansible-playbook" \
+  --syntax-check \
+  -i ansible/inventory.ini \
+  ansible/deploy.yaml
+"${HOME}/ansible-venv/bin/ansible" \
+  -i ansible/inventory.ini \
+  webservers \
+  -m ping
+EOF
+                        '''
+                    }
+                }
             }
         }
 
@@ -213,26 +321,38 @@ pipeline {
                         variable: 'GRAFANA_ADMIN_PASSWORD'
                     ),
                     file(
-                        credentialsId: 'aws-known-hosts',
-                        variable: 'AWS_KNOWN_HOSTS'
+                        credentialsId: 'aws-control-known-hosts',
+                        variable: 'AWS_CONTROL_KNOWN_HOSTS'
                     )
                 ]) {
                     sshagent(credentials: ['aws-ec2-ssh-key']) {
                         sh '''
                             install -d -m 700 "${HOME}/.ssh"
-                            install -m 600 "${AWS_KNOWN_HOSTS}" "${HOME}/.ssh/known_hosts"
-                            ansible \
-                              -i "${STAGING_HOST}," \
-                              all \
-                              -m ping \
-                              -e "ansible_user=${EC2_USER}"
-                            ansible-playbook \
-                              -i "${STAGING_HOST}," \
-                              ansible/deploy.yaml \
-                              -e "ansible_user=${EC2_USER}" \
-                              -e "app_image=${APP_IMAGE}"
+                            install -m 600 \
+                              "${AWS_CONTROL_KNOWN_HOSTS}" \
+                              "${HOME}/.ssh/known_hosts"
+
+                            printf '%s' "${GRAFANA_ADMIN_PASSWORD}" \
+                              | ssh -A -o BatchMode=yes \
+                                  "${EC2_USER}@${CONTROL_HOST}" \
+                                  'umask 077; cat > "${HOME}/dat6005-deployment/.grafana-password"'
+
+                            ssh -A -o BatchMode=yes \
+                              "${EC2_USER}@${CONTROL_HOST}" \
+                              "APP_IMAGE='${APP_IMAGE}' bash -se" <<'EOF'
+set -e
+cd "${HOME}/dat6005-deployment"
+export GRAFANA_ADMIN_PASSWORD="$(cat .grafana-password)"
+trap 'rm -f .grafana-password' EXIT
+"${HOME}/ansible-venv/bin/ansible-playbook" \
+  -i ansible/inventory.ini \
+  ansible/deploy.yaml \
+  --limit staging \
+  -e "app_image=${APP_IMAGE}"
+EOF
+
                             curl --fail --silent \
-                              "http://${STAGING_HOST}:8080/q/health/ready" \
+                              "http://${STAGING_PUBLIC_HOST}:8080/q/health/ready" \
                               > staging-health.json
                         '''
                     }
@@ -270,26 +390,38 @@ pipeline {
                         variable: 'GRAFANA_ADMIN_PASSWORD'
                     ),
                     file(
-                        credentialsId: 'aws-known-hosts',
-                        variable: 'AWS_KNOWN_HOSTS'
+                        credentialsId: 'aws-control-known-hosts',
+                        variable: 'AWS_CONTROL_KNOWN_HOSTS'
                     )
                 ]) {
                     sshagent(credentials: ['aws-ec2-ssh-key']) {
                         sh '''
                             install -d -m 700 "${HOME}/.ssh"
-                            install -m 600 "${AWS_KNOWN_HOSTS}" "${HOME}/.ssh/known_hosts"
-                            ansible \
-                              -i "${PRODUCTION_HOST}," \
-                              all \
-                              -m ping \
-                              -e "ansible_user=${EC2_USER}"
-                            ansible-playbook \
-                              -i "${PRODUCTION_HOST}," \
-                              ansible/deploy.yaml \
-                              -e "ansible_user=${EC2_USER}" \
-                              -e "app_image=${APP_IMAGE}"
+                            install -m 600 \
+                              "${AWS_CONTROL_KNOWN_HOSTS}" \
+                              "${HOME}/.ssh/known_hosts"
+
+                            printf '%s' "${GRAFANA_ADMIN_PASSWORD}" \
+                              | ssh -A -o BatchMode=yes \
+                                  "${EC2_USER}@${CONTROL_HOST}" \
+                                  'umask 077; cat > "${HOME}/dat6005-deployment/.grafana-password"'
+
+                            ssh -A -o BatchMode=yes \
+                              "${EC2_USER}@${CONTROL_HOST}" \
+                              "APP_IMAGE='${APP_IMAGE}' bash -se" <<'EOF'
+set -e
+cd "${HOME}/dat6005-deployment"
+export GRAFANA_ADMIN_PASSWORD="$(cat .grafana-password)"
+trap 'rm -f .grafana-password' EXIT
+"${HOME}/ansible-venv/bin/ansible-playbook" \
+  -i ansible/inventory.ini \
+  ansible/deploy.yaml \
+  --limit production \
+  -e "app_image=${APP_IMAGE}"
+EOF
+
                             curl --fail --silent \
-                              "http://${PRODUCTION_HOST}:8080/q/health/ready" \
+                              "http://${PRODUCTION_PUBLIC_HOST}:8080/q/health/ready" \
                               > production-health.json
                         '''
                     }

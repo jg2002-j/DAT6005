@@ -4,6 +4,7 @@
   become: true
   vars:
     app_directory: /opt/dat6005-study-planner
+    compose_version: v5.8.0
     grafana_admin_user: admin
     grafana_admin_password: "{{ lookup('env', 'GRAFANA_ADMIN_PASSWORD') }}"
 
@@ -23,19 +24,44 @@
         fail_msg: GRAFANA_ADMIN_PASSWORD must be supplied through the Jenkins credential.
 
   tasks:
-    - name: Install container runtime packages
-      ansible.builtin.apt:
+    - name: Validate Amazon Linux architecture
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['architecture'] == 'x86_64'
+        fail_msg: This coursework playbook expects an x86_64 EC2 instance type.
+
+    - name: Install Docker on Amazon Linux 2023
+      ansible.builtin.dnf:
         name:
-          - docker.io
-          - docker-compose-v2
+          - docker
         state: present
-        update_cache: true
 
     - name: Enable Docker
-      ansible.builtin.service:
+      ansible.builtin.systemd:
         name: docker
         state: started
         enabled: true
+
+    - name: Create Docker CLI plugin directory
+      ansible.builtin.file:
+        path: /usr/local/lib/docker/cli-plugins
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Install pinned Docker Compose plugin
+      ansible.builtin.get_url:
+        url: "https://github.com/docker/compose/releases/download/{{ compose_version }}/docker-compose-linux-x86_64"
+        dest: /usr/local/lib/docker/cli-plugins/docker-compose
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Verify Docker Compose
+      ansible.builtin.command:
+        cmd: docker compose version
+      changed_when: false
 
     - name: Create deployment directories
       ansible.builtin.file:
@@ -53,7 +79,7 @@
         - "{{ app_directory }}/monitoring/grafana/provisioning/dashboards"
         - "{{ app_directory }}/monitoring/grafana/dashboards"
 
-    - name: Copy AWS EC2 Compose configuration
+    - name: Copy Compose configuration
       ansible.builtin.copy:
         src: ../deploy/compose.aws.yaml
         dest: "{{ app_directory }}/compose.yaml"
