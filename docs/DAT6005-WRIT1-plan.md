@@ -266,17 +266,9 @@ curl.exe http://localhost:8080/q/health/ready
 curl.exe http://localhost:8080/api/tasks
 ```
 
-Open the interactive Swagger UI:
+Open the interactive Swagger UI: http://localhost:8080/q/swagger-ui/
 
-```text
-http://localhost:8080/q/swagger-ui/
-```
-
-The generated OpenAPI document is available from:
-
-```text
-http://localhost:8080/q/openapi
-```
+The generated OpenAPI document is available from: http://localhost:8080/q/openapi
 
 Create a task:
 
@@ -421,11 +413,7 @@ docker exec dat6005-jenkins `
   cat /var/jenkins_home/secrets/initialAdminPassword
 ```
 
-Open:
-
-```text
-http://localhost:8081
-```
+Open: http://localhost:8081
 
 Create an administrator account and use the plugins bundled by the custom image.
 
