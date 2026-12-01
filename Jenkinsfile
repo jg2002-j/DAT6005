@@ -98,26 +98,48 @@ pipeline {
                     docker rm -f "${SMOKE_CONTAINER}" >/dev/null 2>&1 || true
                     docker run --detach \
                       --name "${SMOKE_CONTAINER}" \
-                      --publish 18080:8080 \
                       "${APP_NAME}:${RELEASE_VERSION}"
 
                     healthy=false
                     for attempt in $(seq 1 30); do
-                      if curl --fail --silent \
-                        http://localhost:18080/q/health/ready \
-                        | grep --quiet '"status":"UP"'; then
+                      health_status=$(docker inspect \
+                        --format='{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' \
+                        "${SMOKE_CONTAINER}")
+
+                      if [ "${health_status}" = "healthy" ]; then
                         healthy=true
                         break
                       fi
+
+                      if [ "${health_status}" = "exited" ] \
+                          || [ "${health_status}" = "dead" ]; then
+                        docker logs "${SMOKE_CONTAINER}"
+                        exit 1
+                      fi
+
                       sleep 2
                     done
 
                     test "${healthy}" = true
-                    curl --fail --silent http://localhost:18080/api/tasks
-                    curl --fail --silent http://localhost:18080/q/openapi \
+                    docker exec "${SMOKE_CONTAINER}" \
+                      wget --quiet --output-document=- \
+                      http://localhost:8080/q/health/ready \
+                      | grep --quiet '"status"'
+                    docker exec "${SMOKE_CONTAINER}" \
+                      wget --quiet --output-document=- \
+                      http://localhost:8080/api/tasks
+                    docker exec "${SMOKE_CONTAINER}" \
+                      wget --quiet --output-document=- \
+                      http://localhost:8080/q/openapi \
                       | grep --quiet '/api/tasks'
-                    curl --fail --silent http://localhost:18080/q/swagger-ui/ \
+                    docker exec "${SMOKE_CONTAINER}" \
+                      wget --quiet --output-document=- \
+                      http://localhost:8080/q/swagger-ui/ \
                       | grep --quiet 'OpenAPI UI'
+                    docker exec "${SMOKE_CONTAINER}" \
+                      wget --quiet --output-document=- \
+                      http://localhost:8080/q/metrics \
+                      | grep --quiet '^study_tasks_current'
                 '''
             }
             post {

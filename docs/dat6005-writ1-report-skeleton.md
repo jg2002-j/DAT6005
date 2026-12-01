@@ -380,6 +380,7 @@ Use a structured table before detailed analysis:
 | Docker engine unavailable initially | Docker Desktop stopped | Client existed but API failed | Start engine and verify server | `[EVIDENCE]` |
 | Grafana image could not be pulled | Requested `13.4.0` tag did not exist | Compared Compose output with registry tags | Pin verified `13.3.2` release | `[EVIDENCE]` |
 | Grafana returned an empty response | Host port was mapped to container port 3001 although Grafana listened on 3000 | Compared `docker compose ps` with Grafana logs | Map host 3001 to container 3000 | `[EVIDENCE]` |
+| Jenkins smoke test timed out | `localhost` inside the Jenkins container referred to Jenkins, while the application was a sibling container | Compared the successful `docker run` identifier with repeated failed health requests | Poll Docker health and run endpoint checks through `docker exec` | `[EVIDENCE]` |
 | Jenkins webhook cannot reach local VM | NAT/private network | GitHub delivery failure | ngrok HTTPS tunnel | `[EVIDENCE]` |
 | Jenkins requires deployment secrets | Credentials cannot be committed | Security review | Jenkins Credentials and masking | `[EVIDENCE]` |
 | Deployment fails | `[ACTUAL CAUSE]` | Logs and Ansible output | `[ACTUAL FIX]` | `[EVIDENCE]` |

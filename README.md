@@ -138,6 +138,8 @@ docker compose -f jenkins\compose.yaml up -d --build
 
 The custom image includes Docker Buildx because the application Dockerfile uses BuildKit cache mounts. After changing `jenkins/Dockerfile`, recreate Jenkins with the command above; its named volume preserves Jenkins jobs and credentials.
 
+Jenkins itself runs in a container and launches the application as a sibling through the mounted Docker socket. The smoke test therefore uses `docker inspect` and `docker exec`; `localhost` inside Jenkins would refer to Jenkins rather than the sibling application container.
+
 Open http://localhost:8081 and follow `jenkins/README.md`.
 
 The pipeline:
@@ -146,7 +148,7 @@ The pipeline:
 2. creates release version `1.0.<build>-<commit>`;
 3. runs Maven build, tests and coverage gate;
 4. archives JUnit, coverage and JAR evidence;
-5. builds and smoke-tests a Docker image;
+5. builds and smoke-tests a Docker image using Docker health plus in-container endpoint checks;
 6. pushes the main-branch release to Docker Hub;
 7. deploys staging with Ansible;
 8. checks staging health;
