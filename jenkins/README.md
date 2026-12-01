@@ -1,6 +1,14 @@
 # Jenkins container
 
-This custom image adds Docker CLI and Ansible to the official Jenkins LTS Java 21 image.
+This custom image adds Docker CLI, Docker Buildx, Docker Compose and Ansible to the official Jenkins LTS Java 21 image.
+
+Buildx is required because the application Dockerfile uses BuildKit cache mounts:
+
+```dockerfile
+RUN --mount=type=cache,target=/root/.m2 ...
+```
+
+The Jenkins pipeline uses `docker buildx build --load` so BuildKit performs the build and the resulting image is loaded into the Docker daemon for the smoke test.
 
 After completing the Jenkins setup wizard:
 

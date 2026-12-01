@@ -136,6 +136,8 @@ Start the custom Jenkins container:
 docker compose -f jenkins\compose.yaml up -d --build
 ```
 
+The custom image includes Docker Buildx because the application Dockerfile uses BuildKit cache mounts. After changing `jenkins/Dockerfile`, recreate Jenkins with the command above; its named volume preserves Jenkins jobs and credentials.
+
 Open http://localhost:8081 and follow `jenkins/README.md`.
 
 The pipeline:

@@ -80,7 +80,11 @@ pipeline {
         stage('Build image') {
             steps {
                 sh '''
-                    docker build \
+                    docker buildx version
+                    docker buildx inspect --bootstrap
+                    docker buildx build \
+                      --load \
+                      --progress=plain \
                       --build-arg APP_VERSION="${RELEASE_VERSION}" \
                       --tag "${APP_NAME}:${RELEASE_VERSION}" \
                       .

@@ -296,6 +296,7 @@ The project contains a custom Jenkins image. It includes:
 
 - Jenkins LTS on Java 21
 - Docker CLI
+- Docker Buildx
 - Python
 - Ansible
 - a checklist of required Jenkins plugins
