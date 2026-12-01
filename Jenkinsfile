@@ -10,24 +10,24 @@ pipeline {
 
     parameters {
         booleanParam(
-            name: 'DEPLOY_TO_AZURE',
+            name: 'DEPLOY_TO_AWS',
             defaultValue: false,
             description: 'Deploy a successful main-branch image to staging and production.'
         )
         string(
             name: 'STAGING_HOST',
             defaultValue: '',
-            description: 'Public IP or DNS name of the Azure staging VM.'
+            description: 'Public IPv4 address or DNS name of the AWS EC2 staging instance.'
         )
         string(
             name: 'PRODUCTION_HOST',
             defaultValue: '',
-            description: 'Public IP or DNS name of the Azure production VM.'
+            description: 'Public IPv4 address or DNS name of the AWS EC2 production instance.'
         )
         string(
-            name: 'AZURE_VM_USER',
-            defaultValue: 'azureuser',
-            description: 'SSH user configured when the Azure VMs were created.'
+            name: 'EC2_USER',
+            defaultValue: 'ubuntu',
+            description: 'SSH user for the selected Ubuntu EC2 AMI.'
         )
     }
 
@@ -158,15 +158,15 @@ pipeline {
             when {
                 allOf {
                     branch 'main'
-                    expression { params.DEPLOY_TO_AZURE }
+                    expression { params.DEPLOY_TO_AWS }
                 }
             }
             steps {
                 script {
                     if (!params.STAGING_HOST?.trim()
                             || !params.PRODUCTION_HOST?.trim()
-                            || !params.AZURE_VM_USER?.trim()) {
-                        error('Azure host and user parameters are required for deployment.')
+                            || !params.EC2_USER?.trim()) {
+                        error('AWS EC2 host and user parameters are required for deployment.')
                     }
                 }
                 sh 'ansible-playbook --syntax-check ansible/deploy.yaml'
@@ -177,7 +177,7 @@ pipeline {
             when {
                 allOf {
                     branch 'main'
-                    expression { params.DEPLOY_TO_AZURE }
+                    expression { params.DEPLOY_TO_AWS }
                 }
             }
             steps {
@@ -187,18 +187,23 @@ pipeline {
                         variable: 'GRAFANA_ADMIN_PASSWORD'
                     ),
                     file(
-                        credentialsId: 'azure-known-hosts',
-                        variable: 'AZURE_KNOWN_HOSTS'
+                        credentialsId: 'aws-known-hosts',
+                        variable: 'AWS_KNOWN_HOSTS'
                     )
                 ]) {
-                    sshagent(credentials: ['azure-vm-ssh-key']) {
+                    sshagent(credentials: ['aws-ec2-ssh-key']) {
                         sh '''
                             install -d -m 700 "${HOME}/.ssh"
-                            install -m 600 "${AZURE_KNOWN_HOSTS}" "${HOME}/.ssh/known_hosts"
+                            install -m 600 "${AWS_KNOWN_HOSTS}" "${HOME}/.ssh/known_hosts"
+                            ansible \
+                              -i "${STAGING_HOST}," \
+                              all \
+                              -m ping \
+                              -e "ansible_user=${EC2_USER}"
                             ansible-playbook \
                               -i "${STAGING_HOST}," \
                               ansible/deploy.yaml \
-                              -e "ansible_user=${AZURE_VM_USER}" \
+                              -e "ansible_user=${EC2_USER}" \
                               -e "app_image=${APP_IMAGE}"
                             curl --fail --silent \
                               "http://${STAGING_HOST}:8080/q/health/ready" \
@@ -214,7 +219,7 @@ pipeline {
             when {
                 allOf {
                     branch 'main'
-                    expression { params.DEPLOY_TO_AZURE }
+                    expression { params.DEPLOY_TO_AWS }
                 }
             }
             steps {
@@ -229,7 +234,7 @@ pipeline {
             when {
                 allOf {
                     branch 'main'
-                    expression { params.DEPLOY_TO_AZURE }
+                    expression { params.DEPLOY_TO_AWS }
                 }
             }
             steps {
@@ -239,18 +244,23 @@ pipeline {
                         variable: 'GRAFANA_ADMIN_PASSWORD'
                     ),
                     file(
-                        credentialsId: 'azure-known-hosts',
-                        variable: 'AZURE_KNOWN_HOSTS'
+                        credentialsId: 'aws-known-hosts',
+                        variable: 'AWS_KNOWN_HOSTS'
                     )
                 ]) {
-                    sshagent(credentials: ['azure-vm-ssh-key']) {
+                    sshagent(credentials: ['aws-ec2-ssh-key']) {
                         sh '''
                             install -d -m 700 "${HOME}/.ssh"
-                            install -m 600 "${AZURE_KNOWN_HOSTS}" "${HOME}/.ssh/known_hosts"
+                            install -m 600 "${AWS_KNOWN_HOSTS}" "${HOME}/.ssh/known_hosts"
+                            ansible \
+                              -i "${PRODUCTION_HOST}," \
+                              all \
+                              -m ping \
+                              -e "ansible_user=${EC2_USER}"
                             ansible-playbook \
                               -i "${PRODUCTION_HOST}," \
                               ansible/deploy.yaml \
-                              -e "ansible_user=${AZURE_VM_USER}" \
+                              -e "ansible_user=${EC2_USER}" \
                               -e "app_image=${APP_IMAGE}"
                             curl --fail --silent \
                               "http://${PRODUCTION_HOST}:8080/q/health/ready" \

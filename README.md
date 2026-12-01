@@ -33,7 +33,7 @@ The small scope leaves enough assignment time to implement and critically evalua
 - Jenkins Pipeline
 - Docker Hub
 - Ansible
-- Azure Linux VMs
+- AWS Academy EC2 instances
 - Prometheus and Grafana
 
 ## API
@@ -154,21 +154,21 @@ The pipeline:
 
 GitHub is used only for source control and webhooks. No GitHub Actions workflow is included.
 
-## Azure deployment
+## AWS EC2 deployment
 
-The playbook targets supported Ubuntu Azure VMs over SSH:
+The playbook targets supported Ubuntu EC2 instances over SSH:
 
 ```bash
 ansible-playbook \
-  -i "AZURE_VM_HOST," \
+  -i "EC2_PUBLIC_IP," \
   ansible/deploy.yaml \
-  -e "ansible_user=azureuser" \
+  -e "ansible_user=ubuntu" \
   -e "app_image=DOCKERHUB_USER/dat6005-study-planner:VERSION"
 ```
 
 `GRAFANA_ADMIN_PASSWORD` must be supplied as an environment variable. Jenkins supplies it from a secret-text credential.
 
-The playbook installs Docker, copies deployment configuration, applies the versioned image and verifies health.
+The playbook installs Docker, copies deployment configuration, applies the versioned image and verifies health. The starter expects the Docker Hub application repository to be public; private repositories require an additional secure registry-login step.
 
 ## Monitoring
 
@@ -187,9 +187,9 @@ Redeploy a previous successful image tag:
 
 ```bash
 ansible-playbook \
-  -i "AZURE_VM_HOST," \
+  -i "EC2_PUBLIC_IP," \
   ansible/deploy.yaml \
-  -e "ansible_user=azureuser" \
+  -e "ansible_user=ubuntu" \
   -e "app_image=DOCKERHUB_USER/dat6005-study-planner:PREVIOUS_VERSION"
 ```
 
@@ -201,7 +201,7 @@ Record the previous tag, rollback start time, health-restoration time and result
 - Jenkins uses its controller as the build agent for coursework simplicity.
 - Jenkins is given access to the Docker socket, which is powerful and should be more tightly isolated in production.
 - Prometheus and Grafana are deployed per environment rather than centrally.
-- Azure infrastructure is created manually; infrastructure as code would be a valuable future improvement.
+- AWS Academy EC2 infrastructure is created manually; infrastructure as code would be a valuable future improvement.
 - Swagger UI is deliberately included in the production-mode image for assessment evidence; a real service should assess whether it must be authenticated or disabled externally.
 - Authentication is outside this small case study's scope.
 

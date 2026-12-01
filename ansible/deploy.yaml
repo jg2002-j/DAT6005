@@ -53,9 +53,9 @@
         - "{{ app_directory }}/monitoring/grafana/provisioning/dashboards"
         - "{{ app_directory }}/monitoring/grafana/dashboards"
 
-    - name: Copy Azure Compose configuration
+    - name: Copy AWS EC2 Compose configuration
       ansible.builtin.copy:
-        src: ../deploy/compose.azure.yaml
+        src: ../deploy/compose.aws.yaml
         dest: "{{ app_directory }}/compose.yaml"
         owner: root
         group: root

@@ -42,7 +42,7 @@ Suggested structure:
 1. Define DevOps using academic literature.
 2. Explain the problem with development/operations silos.
 3. State that the report evaluates a complete lifecycle for the Study Planner.
-4. Preview Git, Jenkins, Maven, Docker, Ansible, Azure, Prometheus and Grafana.
+4. Preview Git, Jenkins, Maven, Docker, Ansible, AWS EC2, Prometheus and Grafana.
 
 Critical point:
 
@@ -91,7 +91,7 @@ Include the following user stories in a table:
 Insert:
 
 - application component diagram;
-- lifecycle diagram showing GitHub → Jenkins → Docker Hub → Azure;
+- lifecycle diagram showing GitHub → Jenkins → Docker Hub → AWS EC2;
 - short explanation of staging and production.
 
 **Figure placeholders:**
@@ -260,7 +260,8 @@ Discuss immutable promotion:
 
 Explain:
 
-- Azure staging and production VMs;
+- AWS Academy staging and production EC2 instances;
+- Jenkins container as the Ansible control node and EC2 as managed nodes;
 - Jenkins SSH credential;
 - Ansible inventory/host parameters;
 - playbook tasks;
@@ -270,6 +271,8 @@ Explain:
 - Compose update;
 - health verification;
 - manual production approval.
+
+Explain why temporary AWS Academy API credentials were not embedded in Jenkins: the instances were created through the lab console and subsequent deployment used pinned SSH host keys.
 
 Explain the webhook:
 
@@ -283,6 +286,8 @@ Evaluate deployment strategy:
 - downtime and single-instance limitations;
 - compare with blue-green or canary;
 - explain why the simpler approach is proportionate.
+
+Evaluate Learner Lab constraints such as budget, temporary sessions, changing public IP addresses and the need to stop/terminate unused instances.
 
 Include rollback:
 
@@ -436,7 +441,7 @@ Prioritise:
 1. persistent database;
 2. application authentication;
 3. centralised logs and alerts;
-4. infrastructure as code for Azure;
+4. infrastructure as code for AWS;
 5. isolated ephemeral Jenkins agents;
 6. vulnerability scanning and software bill of materials;
 7. blue-green or canary deployment;
@@ -457,7 +462,7 @@ Minimum source groups:
 - official Docker documentation;
 - official Quarkus documentation;
 - official Ansible documentation;
-- Microsoft Azure documentation;
+- official AWS EC2 documentation;
 - official Prometheus and Grafana documentation;
 - DAT6005 module materials.
 

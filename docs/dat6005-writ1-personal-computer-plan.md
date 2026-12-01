@@ -16,7 +16,7 @@ The implementation will use:
 - Docker Desktop for containers
 - Docker Hub for released images
 - Ansible inside the Jenkins container for deployment
-- Two Azure Linux VMs for staging and production
+- Two AWS Academy EC2 Ubuntu instances for staging and production
 - Prometheus and Grafana for monitoring
 
 There will be **no GitHub Actions workflow** and no separate Ubuntu installation on the Windows VM.
@@ -33,7 +33,7 @@ The marking rubric allocates 60% to the lifecycle implementation. This design pr
 6. Jenkins packages a versioned Java artefact.
 7. Jenkins builds and smoke-tests a Docker image.
 8. Jenkins pushes a versioned image to Docker Hub.
-9. Ansible deploys the image to an Azure staging VM.
+9. Ansible deploys the image to an AWS EC2 staging instance.
 10. Jenkins verifies staging health.
 11. A manual approval controls production promotion.
 12. Ansible deploys the **same image tag** to production.
@@ -59,13 +59,13 @@ Jenkins container on Docker Desktop
         +--> Docker image build and smoke test
         +--> Docker Hub versioned image
         |
-        +--> Ansible --> Azure staging VM
+        +--> Ansible --> AWS EC2 staging
         |                    |
         |                    +--> application
         |                    +--> Prometheus
         |                    +--> Grafana
         |
-        +--> approval --> Ansible --> Azure production VM
+        +--> approval --> Ansible --> AWS EC2 production
                                       |
                                       +--> application
                                       +--> Prometheus
@@ -89,7 +89,7 @@ Already available:
 - GitHub CLI
 - GitHub account with repository/webhook access
 - Docker Hub account
-- Azure account with VM permissions
+- AWS Academy Learner Lab with EC2 access
 
 Still required:
 
@@ -99,7 +99,7 @@ Still required:
 - ngrok
 - jq, optional but useful
 - Git email configuration
-- Azure staging and production Linux VMs
+- AWS EC2 staging and production instances
 
 ## Phase 1 — Prepare Windows
 
@@ -233,13 +233,13 @@ Stop the application with `Ctrl+C`.
 Build:
 
 ```powershell
-docker build -t jg2002/dat6005-study-planner:local .
+docker build -t YOUR_DOCKERHUB_USERNAME/dat6005-study-planner:local .
 ```
 
 Start the application, Prometheus and Grafana:
 
 ```powershell
-$env:APP_IMAGE="jg2002/dat6005-study-planner:local"
+$env:APP_IMAGE="YOUR_DOCKERHUB_USERNAME/dat6005-study-planner:local"
 docker compose pull prometheus grafana
 docker compose up -d --build --wait
 docker compose ps
@@ -366,8 +366,8 @@ Create these Jenkins credentials under **Manage Jenkins → Credentials**:
 |---|---|---|
 | `github-credentials` | Username/token | Checkout if the repository is private |
 | `dockerhub-credentials` | Username/password or access token | Push images |
-| `azure-vm-ssh-key` | SSH username with private key | Ansible deployment |
-| `azure-known-hosts` | Secret file | Pin verified Azure VM SSH host keys |
+| `aws-ec2-ssh-key` | SSH username with private key | Ansible deployment |
+| `aws-known-hosts` | Secret file | Pin verified EC2 SSH host keys |
 | `grafana-admin-password` | Secret text | Configure Grafana without committing a password |
 
 Never commit these values.
@@ -391,7 +391,7 @@ In GitHub:
 3. Add:
 
 ```text
-https://proactive-magnetism-barbecue.ngrok-free.dev/github-webhook/
+https://YOUR_NGROK_HOST/github-webhook/
 ```
 
 4. Select `application/json`.
@@ -404,56 +404,60 @@ Trigger it with a small documentation commit and capture:
 - automatic Jenkins build start;
 - commit identifier in Jenkins.
 
-## Phase 8 — Create Azure environments
+## Phase 8 — Create AWS Academy environments
 
-Create two supported Ubuntu LTS VMs:
+Create two supported Ubuntu LTS EC2 instances:
 
 - `dat6005-staging`
 - `dat6005-production`
 
-Suggested minimum for the full application/monitoring stack:
+Suggested size for the application, Prometheus and Grafana:
 
 - 2 vCPU
-- 4 GB RAM
-- 20–30 GB disk
+- at least 2 GB RAM, preferably 4 GB if the Learner Lab budget permits
+- 20 GB gp3 disk
 
-Use the same SSH key pair for the assignment environments, stored securely.
+Use the same assignment-only EC2 key pair and security group for both instances.
 
-### Azure Portal steps
+### 1. Start AWS Academy Learner Lab
 
-1. Open `https://portal.azure.com`.
-2. Create a resource group named `rg-dat6005-devops`.
-3. Select **Create a resource → Virtual machine**.
-4. Choose the assignment subscription and the new resource group.
-5. Name the first VM `dat6005-staging`.
-6. Choose the nearest permitted Azure region.
-7. Select a current supported **Ubuntu Server LTS** image.
-8. Select a size with approximately 2 vCPU and 4 GB RAM.
-9. Choose **SSH public key** authentication.
-10. Set the username to `azureuser`.
-11. Generate a new key pair or use an existing assignment-only key.
-12. Allow inbound SSH only at creation time.
-13. Review the estimated cost before creating the VM.
-14. Download and securely store the private key if Azure generated it.
-15. Repeat the process for `dat6005-production`, using the same username/key.
-16. Record each VM's public IP without committing it to Git.
+1. Open the university AWS Academy course.
+2. Open **Learner Lab**.
+3. Select **Start Lab**.
+4. Wait for the status indicator to turn green.
+5. Select **AWS** to open the AWS Management Console.
+6. Note the active AWS region and remaining lab budget.
 
-Keep the private key under the Windows user's `.ssh` directory, restrict access to the account, and add it to Jenkins as an SSH credential. Never copy it into the project.
+AWS Academy credentials are temporary. This design does not place them in Jenkins because deployment uses SSH after the EC2 instances are created.
 
-Connect manually to each VM once and verify the presented host-key fingerprint before accepting it. Add the resulting Windows `known_hosts` file to Jenkins as the `azure-known-hosts` secret-file credential. The pipeline uses that file instead of automatically trusting an unverified key.
+### 2. Create an EC2 key pair
 
-### Restrict network access
+In the AWS Console:
 
-For each VM:
+1. Open **EC2**.
+2. Open **Network & Security → Key pairs**.
+3. Select **Create key pair**.
+4. Name it `dat6005-key`.
+5. Select RSA and `.pem`.
+6. Download the file once.
+7. Move it to:
 
-1. Open **Networking → Network settings**.
-2. Restrict SSH port 22 to **My IP address**.
-3. Add TCP rules for 8080, 9090 and 3000.
-4. Restrict each rule to **My IP address**.
-5. Use different priorities and clear descriptions.
-6. Remove rules when the assignment demonstration is complete.
+```text
+C:\Users\Admin123\.ssh\dat6005-key.pem
+```
 
-Network Security Group rules:
+Restrict its Windows permissions:
+
+```powershell
+icacls "$env:USERPROFILE\.ssh\dat6005-key.pem" /inheritance:r
+icacls "$env:USERPROFILE\.ssh\dat6005-key.pem" /grant:r "$env:USERNAME:R"
+```
+
+Never commit, email or screenshot the private key.
+
+### 3. Create a security group
+
+Create `dat6005-security-group` with inbound rules restricted to **My IP**:
 
 | Port | Purpose | Source |
 |---:|---|---|
@@ -462,37 +466,94 @@ Network Security Group rules:
 | 9090 | Prometheus | Your current public IP only |
 | 3000 | Grafana | Your current public IP only |
 
-Do not expose Jenkins from the Azure VMs.
+Do not use `0.0.0.0/0`. Jenkins does not need an inbound rule because it remains on the Windows VM.
+
+### 4. Launch staging and production
+
+For each instance:
+
+1. Open **EC2 → Instances → Launch instances**.
+2. Use the names `dat6005-staging` and `dat6005-production`.
+3. Select a current **Ubuntu Server LTS** AMI.
+4. Choose an allowed instance type with at least 2 GB RAM. Use 4 GB if the lab budget permits.
+5. Select `dat6005-key`.
+6. Select `dat6005-security-group`.
+7. Configure approximately 20 GB gp3 storage.
+8. Ensure a public IPv4 address will be assigned.
+9. Review the summary and launch.
+10. Wait for **Running** and both status checks to pass.
 
 Record:
 
-- staging public IP;
-- production public IP;
-- SSH username.
+- staging public IPv4 address;
+- production public IPv4 address;
+- SSH username `ubuntu`;
+- instance IDs and image/instance type for the report.
+
+### 5. Verify SSH host identities
+
+For each instance, use **Actions → Monitor and troubleshoot → Get system log** and locate the SSH host-key fingerprints.
+
+Connect from PowerShell:
+
+```powershell
+ssh -i "$env:USERPROFILE\.ssh\dat6005-key.pem" ubuntu@STAGING_PUBLIC_IP
+ssh -i "$env:USERPROFILE\.ssh\dat6005-key.pem" ubuntu@PRODUCTION_PUBLIC_IP
+```
+
+Compare the presented fingerprint with the EC2 system log before accepting it.
+
+After verification, create a dedicated known-hosts file:
+
+```powershell
+$staging = "STAGING_PUBLIC_IP"
+$production = "PRODUCTION_PUBLIC_IP"
+
+ssh-keyscan -H $staging |
+    Set-Content -Encoding ascii "$env:USERPROFILE\.ssh\dat6005-known-hosts"
+
+ssh-keyscan -H $production |
+    Add-Content -Encoding ascii "$env:USERPROFILE\.ssh\dat6005-known-hosts"
+```
+
+### 6. Add AWS deployment credentials to Jenkins
+
+Add:
+
+| ID | Jenkins kind | Value |
+|---|---|---|
+| `aws-ec2-ssh-key` | SSH Username with private key | Username `ubuntu`; paste `dat6005-key.pem` |
+| `aws-known-hosts` | Secret file | Upload `dat6005-known-hosts` |
 
 Do not commit real IPs or private keys. Supply them as Jenkins parameters or credentials.
 
-Stop/deallocate VMs whenever they are not required to control cost.
+AWS Academy public IP addresses can change after stopping and restarting an instance. If that happens, update the Jenkins parameters and regenerate the known-hosts file.
 
-## Phase 9 — Prepare Azure VMs
+Stop instances when not gathering evidence and terminate them after the assessment to protect the Learner Lab budget.
 
-The Ansible playbook will:
+## Phase 9 — Prepare AWS EC2 instances
+
+The Jenkins container is the **Ansible control node**. The two EC2 instances are the **managed nodes**, matching the week-nine concepts without paying for a separate controller instance.
+
+The supplied playbook will:
 
 1. install Docker Engine and the Compose plugin;
 2. create an application directory;
 3. copy Compose, Prometheus and Grafana configuration;
-4. log in to Docker Hub when required;
+4. pull the versioned application image from its public Docker Hub repository;
 5. pull the exact Jenkins release tag;
 6. start or update the stack;
 7. wait for the health endpoint.
 
-Test connectivity from Jenkins before deploying.
+The Jenkins pipeline first runs the Ansible `ping` module to prove SSH/Python connectivity, then executes `ansible-playbook --syntax-check` and the deployment playbook. These commands provide direct week-nine evidence.
+
+The starter assumes the Docker Hub application repository is public so EC2 can pull it without storing registry credentials on the managed nodes. If the repository is private, add a securely managed registry-login task rather than putting a token in the playbook.
 
 Use Jenkins parameters:
 
 - `STAGING_HOST`
 - `PRODUCTION_HOST`
-- `AZURE_VM_USER`
+- `EC2_USER` with the default `ubuntu`
 
 No IP address or key should appear in the Git repository.
 
@@ -515,6 +576,17 @@ The supplied `Jenkinsfile` will:
 13. archive deployment evidence.
 
 Only `main` should publish and deploy. Pull-request/feature builds should stop after verification and image build.
+
+In Jenkins, select **Build with Parameters** and supply:
+
+```text
+DEPLOY_TO_AWS=true
+STAGING_HOST=<staging public IPv4>
+PRODUCTION_HOST=<production public IPv4>
+EC2_USER=ubuntu
+```
+
+After the updated Jenkinsfile is first indexed, Jenkins may need one build before the new parameter names appear.
 
 ## Phase 11 — Demonstrate release and rollback
 
@@ -571,7 +643,7 @@ Redact:
 6. Start Jenkins.
 7. Add and commit the Jenkinsfile.
 8. Configure the GitHub webhook.
-9. Create Azure staging and production VMs.
+9. Create AWS EC2 staging and production instances.
 10. Add and commit Ansible deployment.
 11. Run the complete pipeline.
 12. Demonstrate a failure and correction.
@@ -583,7 +655,7 @@ Redact:
 - The Jenkins controller also acts as the build agent for this coursework. A production design should use separate ephemeral agents.
 - The application deliberately uses in-memory data to keep the case study focused on delivery rather than database administration.
 - ngrok provides a convenient temporary webhook endpoint but is not a production ingress solution.
-- Two public cloud VMs incur cost and require careful firewall configuration.
+- Two EC2 instances consume the Learner Lab budget and require careful security-group configuration.
 - Manual production approval slows flow but is proportionate for a coursework production simulation.
 - Prometheus and Grafana on each small VM are appropriate for demonstration but would normally be centralised.
 - Docker Hub is suitable for coursework but an organisation may use a private registry with image scanning and signing.
@@ -594,7 +666,7 @@ Redact:
 Confirm:
 
 1. whether Kubernetes is mandatory or merely one acceptable deployment option;
-2. whether two Azure VMs satisfy “different servers in Cloud”;
+2. whether two AWS EC2 instances satisfy “different servers in Cloud”;
 3. whether the optional deployment video should be linked or uploaded separately;
 4. whether the marker needs access to the GitHub repository;
 5. whether public IP addresses should be redacted.
