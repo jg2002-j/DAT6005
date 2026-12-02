@@ -282,9 +282,10 @@ EOF
                             scp -o BatchMode=yes \
                               deployment-bundle.tgz \
                               "${EC2_USER}@${CONTROL_HOST}:~/deployment-bundle.tgz"
-                            scp -o BatchMode=yes \
-                              "${AWS_MANAGED_KNOWN_HOSTS}" \
-                              "${EC2_USER}@${CONTROL_HOST}:~/managed-known-hosts"
+                            ssh -o BatchMode=yes \
+                                "${EC2_USER}@{CONTROLHOST}@ \
+                                'rm -f "$HOME/managed-known-hosts"; unmask 077; cat > "$HOME/managed-known-hosts"' \
+                                < "${AWS_MANAGED_KNOWN_HOSTS}"
 
                             ssh -A -o BatchMode=yes \
                               "${EC2_USER}@${CONTROL_HOST}" 'bash -se' <<'EOF'
