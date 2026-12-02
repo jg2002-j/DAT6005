@@ -603,20 +603,20 @@ AWS Budgets can report costs after a delay. Stop instances as soon as evidence g
 In **EC2 → Network & Security → Key pairs**:
 
 1. Select **Create key pair**.
-2. Name it `dat6005-key`.
+2. Name it `dat6005`.
 3. Select RSA and `.pem`.
 4. Download it once.
 5. Move it to:
 
 ```text
-C:\Users\Admin123\.ssh\dat6005-key.pem
+C:\Users\Admin123\.ssh\dat6005.pem
 ```
 
 Restrict access:
 
 ```powershell
-icacls "$env:USERPROFILE\.ssh\dat6005-key.pem" /inheritance:r
-icacls "$env:USERPROFILE\.ssh\dat6005-key.pem" /grant:r "$env:USERNAME:R"
+icacls "$env:USERPROFILE\.ssh\dat6005.pem" /inheritance:r
+icacls "$env:USERPROFILE\.ssh\dat6005.pem" /grant:r "$env:USERNAME:R"
 ```
 
 All three instances must use this same key pair so Jenkins can forward one SSH identity through the control node, as demonstrated in Workshop 9.
@@ -670,21 +670,32 @@ If `t3.small` is unsuitable for the credit or region, select another x86_64 type
 
 Record:
 
-- control-node public IPv4 address;
-- staging private and public IPv4 addresses;
-- production private and public IPv4 addresses;
-- instance IDs, AMI and instance types;
-- current AWS region.
+- control-node public IPv4: `16.170.254.115`
+- control-node instance ID: `i-0acc1eaab224b0f3b`
+- control-node AMI: `ami-07fc49651f62c2488`
+- control-node instance type: `t3.micro`
+
+- staging private IPv4: `172.31.0.178`
+- staging public IPv4: `16.16.99.100`
+- staging instance ID: `i-083cdcdaaf7285bca`
+- staging AMI: `ami-07fc49651f62c2488`
+- staging instance type: `t3.small`
+
+- production private IPv4: `172.31.14.83`
+- production public IPv4: `13.53.140.69`
+- production instance ID: `i-08c16aa2bcd770584`
+- production AMI: `ami-07fc49651f62c2488`
+- production instance type: `t3.small`
 
 Immediately store the addresses in the current PowerShell session. The commands prompt you for the values because AWS assigns them only after launch:
 
 ```powershell
-$key = "$env:USERPROFILE\.ssh\dat6005-key.pem"
-$controlPublic = Read-Host "Control-node public IPv4"
-$stagingPrivate = Read-Host "Staging private IPv4"
-$stagingPublic = Read-Host "Staging public IPv4"
-$productionPrivate = Read-Host "Production private IPv4"
-$productionPublic = Read-Host "Production public IPv4"
+$key = "$env:USERPROFILE\.ssh\dat6005.pem"
+$controlPublic = "16.170.254.115"
+$stagingPrivate = "172.31.0.178"
+$stagingPublic = "16.16.99.100"
+$productionPrivate = "172.31.14.83"
+$productionPublic = "13.53.140.69"
 ```
 
 The SSH username for Amazon Linux 2023 is:
@@ -751,7 +762,7 @@ In **Manage Jenkins → Credentials → System → Global credentials**, add:
 
 | ID | Kind | Value |
 |---|---|---|
-| `aws-ec2-ssh-key` | SSH Username with private key | Username `ec2-user`; paste every line of `dat6005-key.pem` |
+| `aws-ec2-ssh-key` | SSH Username with private key | Username `ec2-user`; paste every line of `dat6005.pem` |
 | `aws-control-known-hosts` | Secret file | Upload `dat6005-control-known-hosts` |
 | `aws-managed-known-hosts` | Secret file | Upload `dat6005-managed-known-hosts` |
 
