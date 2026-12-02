@@ -263,12 +263,19 @@ EOF
                             ssh -A -o BatchMode=yes \
                               "${EC2_USER}@${CONTROL_HOST}" 'bash -se' <<'EOF'
 set -e
-sudo dnf install -y python3 python3-pip tar
-if [ ! -d "${HOME}/ansible-venv" ]; then
-  python3 -m venv "${HOME}/ansible-venv"
+sudo dnf install -y python3.13 python3.13-pip tar
+if [ ! -x "${HOME}/ansible-venv/bin/python" ] \
+|| ! "${HOME}/ansible-venv/bin/python" -c \
+'import sys; raise SystemExit(0 if sys.version_info >= (3, 13) else 1)'
+then
+echo "Creating Python 3.13 Ansible environment"
+rm -rf "${HOME}/ansible-venv"
+python3.13 -m venv "${HOME}/ansible-venv"
 fi
 "${HOME}/ansible-venv/bin/pip" install --upgrade pip
-"${HOME}/ansible-venv/bin/pip" install ansible-core==2.19.15
+"${HOME}/ansible-venv/bin/pip" install --upgrade ansible-core==2.22.1
+"${HOME}/ansible-venv/bin/python" --version
+"${HOME}/ansible-venv/bin/ansible" --version
 mkdir -p "${HOME}/dat6005-deployment"
 EOF
 
