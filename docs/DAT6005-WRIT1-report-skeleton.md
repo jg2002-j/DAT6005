@@ -11,7 +11,7 @@
 - Assessment: WRIT1 — DevOps Implementation Report
 - Case study: Study Planner API
 - Word count: enter the final Microsoft Word count after editing; target 3,000 words
-- Submission deadline: Friday 18 December 2026 at 4:00 pm
+- Submission deadline: Friday, 18 December 2026, 4:00 PM
 - Submission filename: `ST20313779 DAT6005 WRIT1.pdf`
 
 Do not include confidential credentials or unnecessary personal information.
@@ -36,23 +36,27 @@ The implementation plan lists all supporting screenshots. Use the smaller set be
 | Figure 4 — automated tests and coverage | Combine `04-maven-build-success.png`, `05-jacoco-coverage.png` and `29-jenkins-test-results.png` | Local and CI quality evidence |
 | Figure 5 — local container operation | Combine `11-compose-services.png`, `14-grafana-dashboard.png` and `15-metrics-after-traffic.png` | Containerisation and local feedback |
 | Figure 6 — event-driven CI | Combine `25-github-webhook-200.png`, `27-jenkins-github-trigger.png` and `28-jenkins-stage-view.png` | Git push automatically starts Jenkins |
-| Figure 7 — released artefact | `31-dockerhub-release-tag.png` plus a small traceability table | Versioned immutable release |
-| Figure 8 — AWS and Ansible architecture | Create a topology diagram and combine `36-control-security-group.png`, `37-managed-security-group.png` and `43-ansible-ping.png` | IaaS security and control/managed-node connectivity |
+| Figure 7 — released artefact | `31-dockerhub-release-tag.png` plus a small traceability table | Versioned Docker Hub release and commit/build traceability |
+| Figure 8 — AWS and Ansible architecture | Create a topology diagram and combine `36-control-security-group.png`, `37-managed-security-group.png` and `43-ansible-ping.png` | IaaS security and control/managed-node connectivity; retain operational identifiers if useful and permitted for this confidential submission |
 | Figure 9 — staging deployment | Combine `47-staging-ansible-recap.png`, `48-staging-health.png` and `48-staging-swaggerui.png` | Automated staging and verification |
-| Figure 10 — controlled production promotion | Combine `49-production-approval.png`, both `50-same-image-promotion-*.png` files and `51-production-ansible-recap.png` | Continuous delivery and immutable promotion |
+| Figure 10 — controlled production promotion | Combine `49-production-approval.png`, both `50-same-image-promotion-*.png` files and `51-production-ansible-recap.png` | Continuous delivery and promotion of the same versioned image tag; do not call the tag immutable unless digest-based identity is also verified |
 | Figure 11 — production operation | Combine `52-production-swaggerui.png` and `53-ec2-running-containers.png` | Deployed functionality and running services |
 | Figure 12 — production monitoring | Combine `59-production-prometheus-target-up.png` and `60-production-grafana-dashboard.png` | Cloud health and operational feedback |
-| Figure 13 — rollback and recovery | `58-rollback.png` plus a small before/after image and duration table | Automated recovery to a previous version |
+| Figure 13 — rollback and recovery | `58-rollback.png`; add the archived rollback image/health result and elapsed-time data only if actually available | A successful rollback pipeline is evidenced; the screenshot alone does not establish recovery duration or show the health response |
 
 Combine related screenshots into labelled figures so they remain readable. Place extra evidence in your retained evidence folder, not automatically in an appendix.
 
-Current status: the implementation lifecycle, production monitoring and rollback are complete. Report writing, evidence composition, referencing, final validation and submission remain.
+Because the report is a confidential coursework submission, operational hostnames, IP addresses, security-group details and instance identifiers may remain where they help explain the implementation and are permitted by university policy. Do not include passwords, tokens, private keys, secret-text values or other credential values in screenshots or code excerpts; credential IDs alone are acceptable. Avoid including unnecessary account details, and check composites for accidental credential exposure.
+
+Current status: implementation, production monitoring and a successful rollback run have evidence. The report, figure composition, references, final filename, Word/PDF formatting and final validation remain.
 
 ## Final report argument
 
 The report should make one connected argument:
 
-> A small Quarkus API was moved through a traceable DevOps lifecycle in which GitHub events triggered Jenkins, automated tests and coverage gates created quality feedback, Docker produced one versioned artefact, Ansible promoted that artefact through AWS staging and production, and Prometheus/Grafana plus rollback provided operational feedback and recovery.
+> A small Quarkus API was moved through a traceable DevOps lifecycle in which GitHub events triggered Jenkins, automated tests and coverage gates created quality feedback, Docker produced a versioned artefact, Ansible promoted the same versioned image tag through AWS staging and production, and Prometheus/Grafana plus rollback provided operational feedback and recovery.
+
+Do not describe a Docker Hub tag as technically immutable: the pipeline reuses the same versioned tag, but the repository does not enforce digest-pinned promotion or prevent a tag from being overwritten.
 
 Each section should advance that argument rather than describe tools independently.
 
@@ -122,9 +126,9 @@ Write one paragraph covering:
 - the problem: students need to create, review, complete and delete module tasks;
 - why an API was appropriate for repeatable automated tests and container deployment;
 - why the deliberately small in-memory scope allowed more effort on CI/CD, cloud delivery and monitoring;
-- Java 21 as the LTS runtime already available on the VM;
-- Maven Wrapper for reproducible builds without a global Maven dependency;
-- Quarkus 3.40 LTS for Jakarta REST, fast-JAR packaging, health, metrics and OpenAPI;
+- Java 21 as the LTS runtime used by the build;
+- Maven Wrapper, which downloads Maven 3.9.16, for builds without a global Maven installation;
+- Quarkus 3.40.1.2 for Jakarta REST, fast-JAR packaging, health, metrics and OpenAPI; do not call this version LTS without checking an authoritative Quarkus source;
 - Swagger UI for interactive demonstration and evidence.
 
 End by acknowledging that in-memory persistence and absent authentication are intentional limitations, not production recommendations.
@@ -166,10 +170,7 @@ Insert Figure 1 and explain it in one paragraph:
 
 Then insert Figure 2 and briefly describe the user-facing REST operations and generated Swagger UI.
 
-Use:
-
-- Figure 1: an application component diagram based on the Quarkus resource, service, health, metrics and Swagger UI;
-- Figure 2: the final GitHub → Jenkins → Docker Hub → EC2 control node → staging/production architecture.
+Use Figure 1 for the end-to-end lifecycle architecture (GitHub/webhook → Jenkins → Docker Hub → Ansible control node → staging/production, with monitoring). Use Figure 2 for the API itself by combining the Swagger UI and API-execution screenshots. If a separate component diagram is useful, label it as a new figure and update all numbering consistently.
 
 ---
 
@@ -189,19 +190,19 @@ Write two paragraphs.
 
 **Paragraph 2 — risks and controls**
 
-- cloud cost;
 - credential exposure;
 - webhook connectivity;
 - deployment failure;
+- host-key and network configuration;
 - monitoring overhead;
 - limited time.
 
-Present these in a compact risk table with likelihood/impact/control. Include the USD 100 credit, AWS Budget, restricted security groups, Jenkins Credentials, pinned host keys, manual production approval and versioned rollback image.
+Present these in a compact risk table with likelihood/impact/control. Prioritise technical risks and mitigations: restricted security groups, Jenkins Credentials, pinned host keys, webhook reachability, deployment failure, manual production approval and a versioned rollback image. The evidence folder contains no task-board/timeline screenshot, so use a concise plan table or a clearly labelled retrospective timeline rather than implying a contemporaneous task-board capture exists.
 
 Evidence:
 
-- a task-board or timeline screenshot captured during planning;
-- a completed risks-and-mitigations table using the risks listed above.
+- a completed risks-and-mitigations table using the risks listed above;
+- optionally, a concise timeline reconstructed from the implementation plan and Git history, explicitly labelled retrospective if it was not recorded contemporaneously.
 
 ## 3.2 Code — approximately 220 words
 
@@ -247,7 +248,7 @@ Write two paragraphs.
 
 **Paragraph 1 — Maven/Quarkus build**
 
-- Explain Maven Wrapper 3.9.16, Java 21 enforcement and `clean verify`.
+- Explain that the Maven Wrapper downloads Maven 3.9.16 (the wrapper scripts are version 3.3.4), Java 21 is enforced, and `clean verify` runs the build and tests.
 - Explain Quarkus fast-JAR output and generated OpenAPI artefacts.
 - State that the same command runs locally and in Jenkins.
 
@@ -276,13 +277,13 @@ Write three paragraphs.
 
 **Paragraph 1 — test layers**
 
-- Explain six plain JUnit service/resource unit tests.
-- Explain three packaged fast-JAR integration tests using `@QuarkusIntegrationTest` and REST Assured.
-- Identify covered behaviour: CRUD lifecycle, validation, exception mapping, health, metrics, OpenAPI and Swagger UI.
+- Explain six plain JUnit service/resource unit tests and three packaged fast-JAR integration tests using `@QuarkusIntegrationTest` and REST Assured.
+- The clean verification run on 3 December 2026 passed all nine tests; current JaCoCo output is 94.52% line coverage (69/73 lines) and 80% branch coverage (8/10 branches), against the 70% line gate.
+- Distinguish the suites: unit tests cover service/resource behaviour, summary and not-found mapping; packaged integration tests cover the HTTP lifecycle, validation, health, metrics, OpenAPI and Swagger UI.
 
 **Paragraph 2 — automated evidence**
 
-- Explain JaCoCo, the 70% line-coverage gate and the achieved coverage shown in Figure 4.
+- Explain JaCoCo, the 70% line-coverage gate and the current measured coverage. The older `05-jacoco-coverage.png` rounds line coverage to 95%; use the exact report value or capture a fresh view if showing the exact percentage.
 - Explain Jenkins JUnit publishing and archived reports.
 - Explain the image smoke test using Docker health plus `docker exec` endpoint checks.
 
@@ -294,9 +295,10 @@ Write three paragraphs.
 
 Evidence:
 
-- `29-jenkins-test-results.png`;
+- The existing Jenkins dashboard evidence shows a six-test trend, while the current local verification run reports nine tests; check the detail in `29-jenkins-test-results.png` and capture a fresh Jenkins result if it does not include the Failsafe suite.
 - `05-jacoco-coverage.png`;
-- `46-complete-jenkins-stage-view.png` for the successful corrected pipeline;
+- `46-complete-jenkins-stage-view.png` for the successful pipeline;
+- current Surefire and Failsafe reports (`target/surefire-reports` and `target/failsafe-reports`) or a fresh Jenkins result capture that visibly includes both suites;
 - a short excerpt from `StudyTaskServiceTest` or `StudyTaskResourceIT`.
 
 ## 3.5 Release — approximately 200 words
@@ -314,7 +316,7 @@ Write two paragraphs.
 
 - Distinguish continuous integration, continuous delivery and continuous deployment.
 - Explain that the release is available automatically, staging deployment is automated, and production requires approval.
-- Explain why staging and production receive the same image tag rather than separate rebuilds.
+- Explain why staging and production receive the same versioned image tag rather than separate rebuilds. State that this demonstrates tag-level promotion; note that a tag is mutable and the pipeline does not pin the deployment by image digest.
 - Evaluate Docker Hub as suitable for coursework but less controlled than a private scanned/signed registry.
 
 Evidence:
@@ -330,9 +332,9 @@ Write four compact paragraphs.
 
 **Paragraph 1 — AWS architecture and security**
 
-- Explain the personal AWS account/credit and three Amazon Linux 2023 EC2 instances.
+- Explain the three Amazon Linux 2023 EC2 roles.
 - Identify control, staging and production roles.
-- Explain separate security groups: public SSH only to control; managed-node SSH from the control security group; application/monitoring ports from the authorised IP.
+- Describe the security-group rules as shown in the evidence, after verifying the actual source ranges; do not claim access is restricted to authorised IPs unless the screenshots/configuration support that claim.
 - Refer to Figure 8.
 
 **Paragraph 2 — Ansible preparation**
@@ -346,15 +348,15 @@ Write four compact paragraphs.
 
 - Explain playbook tasks: Docker/Compose installation, configuration transfer, image pull, Compose update and readiness check.
 - Use Figure 9 for staging.
-- Explain the production input gate and immutable promotion using Figure 10.
+- Explain the production input gate and same-tag promotion using Figure 10; do not claim cryptographic or registry-enforced immutability.
 - Characterise the current single-container update as a recreate-style deployment with possible downtime; contrast it briefly with rolling, blue-green and canary approaches.
 
 **Paragraph 4 — rollback and constraints**
 
 - Explain the version-controlled `Jenkinsfile.rollback` and dedicated Pipeline-from-SCM job.
-- Explain validation against `latest`, confirmation of the exact image, reuse of the same playbook with `--limit production`, readiness verification and measured recovery time.
-- Refer to Figure 13.
-- Evaluate finite credit, billing delay, changing public IPs, single-instance environments and the need to stop/terminate resources.
+- Explain that rollback rejects `latest`, requires a versioned image and confirmation, reuses the playbook with `--limit production`, and performs an external readiness request.
+- Refer to Figure 13. The existing screenshot shows a successful rollback stage and target tag, but does not show the archived health body or elapsed recovery time. Include those results only after checking the actual Jenkins artifacts/logs; otherwise omit recovery-duration claims.
+- Evaluate changing public IPs and pinned-host maintenance, private-network connectivity, single-instance environments, possible downtime during recreation, and the lack of high availability.
 
 Evidence:
 
@@ -371,7 +373,7 @@ Write two paragraphs plus the compact runbook.
 **Paragraph 1 — operational controls**
 
 - Explain `restart: unless-stopped`, Docker health, Quarkus readiness and graceful shutdown.
-- Use Figure 11 to show the production Swagger UI and three running containers.
+- Use Figure 11 to show the production Swagger UI and three running containers. The public host address may remain if it helps verify deployment and university policy permits it; ensure no credentials are visible.
 - Explain how `docker inspect` identifies the deployed image and how Compose/log commands support diagnosis.
 
 **Paragraph 2 — evaluation**
@@ -411,7 +413,7 @@ Write two paragraphs.
 - Explain Prometheus scraping `/q/metrics` every 15 seconds.
 - Explain the provisioned Grafana data source/dashboard.
 - Identify target status, HTTP request rate, JVM memory and custom task metrics.
-- Use Figure 12 to show the production target and dashboard.
+- Use Figure 12 to show the production target and dashboard. The public host address and other operational identifiers may remain if useful and permitted for this confidential submission; ensure no credentials are visible.
 - Explain that local evidence first validated the design before cloud deployment.
 
 **Paragraph 2 — evaluation**
@@ -435,6 +437,8 @@ Evidence:
 
 # 4. Challenges and solutions — approximately 300 words
 
+Use only challenges that the student personally confirms occurred. The current successful configuration and screenshots can support the chosen fixes/outcomes, but do not independently establish that each earlier failure happened. No failure screenshots are present in the evidence folder; do not imply otherwise.
+
 Use a structured table before detailed analysis:
 
 | Challenge | Cause | Investigation | Solution | Evidence/learning |
@@ -449,7 +453,7 @@ Use a structured table before detailed analysis:
 | Ansible installation failed | Amazon Linux system Python 3.9 was below the selected Ansible requirement | `pip` listed incompatible Python requirements | Install isolated Python 3.13 and Ansible Core 2.22.1 | Successful version in `41-ansible-version-control-node.png` |
 | Managed host-key upload failed on repeat run | A previous secret-file copy had restrictive permissions | First transfer succeeded; later SCP returned permission denied | Upload to a unique build-number path, then atomically replace and `chmod 600` | Successful credentials/connectivity in `40-aws-jenkins-credentials-ids.png` and `43-ansible-ping.png` |
 | Control-node SSH suddenly failed | EC2 public IPv4 changed after stop/start while Jenkins retained the old pinned host entry | Compared the old/new public address and SSH verification error | Verify the new fingerprint and update `aws-control-known-hosts` | Successful subsequent deployment in Figures 9–10 |
-| Grafana password validation failed | The initial secret `grafana` was fewer than 12 characters | Ansible assertion showed the failed length policy | Generate and store a stronger secret-text credential | Working dashboards in `14-grafana-dashboard.png` and `60-production-grafana-dashboard.png` |
+| Grafana password validation failed | The initial secret did not meet the minimum-length policy | Ansible assertion showed the failed length policy | Replace it with a compliant secret-text credential | Working dashboards in `14-grafana-dashboard.png` and `60-production-grafana-dashboard.png` |
 
 Select three or four challenges that cover different parts of the lifecycle. Strong choices are BuildKit, sibling-container networking, Python/Ansible compatibility and repeatable SSH host-key management.
 
@@ -541,11 +545,13 @@ Minimum source groups:
 
 Avoid relying mainly on Medium posts or YouTube videos. Use those as supporting learning resources and cite authoritative sources for technical claims.
 
-Reference-format examples to verify against Cite Them Right:
+Reference-format examples to verify against Cite Them Right; replace each placeholder with the date the source was actually accessed:
 
-- Jenkins (n.d.) *Pipeline*. Available at: https://www.jenkins.io/doc/book/pipeline/ (Accessed: 1 December 2026).
-- Quarkus (n.d.) *Using OpenAPI and Swagger UI*. Available at: https://quarkus.io/guides/openapi-swaggerui/ (Accessed: 1 December 2026).
+- Jenkins (n.d.) *Pipeline*. Available at: https://www.jenkins.io/doc/book/pipeline/ (Accessed: [actual access date]).
+- Quarkus (n.d.) *Using OpenAPI and Swagger UI*. Available at: https://quarkus.io/guides/openapi-swaggerui/ (Accessed: [actual access date]).
 - Forsgren, N., Humble, J. and Kim, G. (2018) *Accelerate: The science of lean software and DevOps*. Portland, OR: IT Revolution.
+
+Use the supplied reading list to find quotations/references.
 
 ---
 
@@ -561,15 +567,10 @@ Possible appendices:
 - test-output detail;
 - deployment runbook;
 - optional video link;
-- AI-use acknowledgement.
 
 ## AI-use acknowledgement
 
-Confirm the exact required wording with the module leader. A truthful starting structure is:
-
-> I used GitHub Copilot to support initial research organisation, generation of a case-study scaffold, and structural review. I reviewed, tested and adapted the resulting code and text, verified claims against cited sources, and rewrote the final submission in my own words. I remain responsible for the submitted implementation and analysis.
-
-Do not use this unchanged if it does not accurately describe the final work.
+Write an acknowledgement that describes AI support as help organising ideas, proofchecking code and writing and help finding solutions to problems when stuck. Do not claim AI has done anything else.
 
 ---
 
@@ -581,15 +582,26 @@ Do not use this unchanged if it does not accurately describe the final work.
 - [ ] GitHub push triggers Jenkins automatically.
 - [ ] Jenkins—not GitHub Actions—performs CI/CD.
 - [ ] Tests, coverage, image smoke test and health verification are automated.
-- [ ] One versioned image is promoted through staging and production.
+- [ ] The same versioned image tag is promoted through staging and production; do not call the tag immutable without digest-level evidence.
 - [ ] Ansible deployment and rollback are demonstrated.
-- [ ] Monitoring shows both normal operation and failure/recovery.
+- [ ] Monitoring evidence accurately shows the observed operational state; do not imply a failure/recovery monitoring experiment unless it was performed and captured.
 - [ ] Challenges are genuine and solutions are critically justified.
 - [ ] Reflection explains changed understanding and professional impact.
 - [ ] Limitations and future improvements are prioritised.
 - [ ] All figures are numbered, explained and readable.
-- [ ] Secrets and personal/cloud identifiers are redacted.
+- [ ] No passwords, tokens, private keys or secret credential values appear in screenshots or excerpts; operational identifiers are included only where useful and permitted for the confidential submission.
 - [ ] Harvard citations are consistent.
 - [ ] Word count is checked.
 - [ ] AI use is accurately acknowledged.
 - [ ] PDF opens correctly after export.
+
+## Final rubric coverage matrix
+
+| Brief criterion | Planned sections | Evidence | Remaining risk |
+|---|---|---|---|
+| Introduction — 7% | 1 | Academic DevOps sources; no screenshot needed | Cite credible sources and keep the definition concise and accurate. |
+| Case-study overview — 8% | 2 | Figures 1–2; verified API and requirements | Create the lifecycle diagram; ensure rationale and requirements match the implementation. |
+| DevOps cycle — 60% | 3.1–3.8 | Figures 3–13; Jenkinsfile, tests, Compose, Ansible and monitoring configuration | Refresh Jenkins test evidence to show all nine tests; explain tag mutability and actual operational limits. |
+| Challenges and solutions — 10% | 4 | Corrective configuration, successful stage evidence and student-confirmed experience | Historical failure claims need the student's truthful recollection; no failure screenshots are present. |
+| Conclusion/reflection — 10% | 5 | Findings from the verified lifecycle | Personal learning and comparison with other methods must be written by the student, not inferred. |
+| Writing and references — 5% | Whole report | Figure/table captions, citations and final PDF | Apply Arial 12 pt, 1.5 spacing, justified body, pagination and Harvard referencing; use the confirmed Friday, 18 December 2026, 4:00 PM deadline and check the final filename. |
