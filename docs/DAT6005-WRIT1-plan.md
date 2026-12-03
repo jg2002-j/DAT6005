@@ -668,34 +668,16 @@ For each instance:
 
 If `t3.small` is unsuitable for the credit or region, select another x86_64 type with at least 2 GB RAM for the two monitored managed nodes. Do not select an ARM/Graviton type because the provided Compose plugin download is x86_64.
 
-Record:
-
-- control-node public IPv4: `16.170.254.115`
-- control-node instance ID: `i-0acc1eaab224b0f3b`
-- control-node AMI: `ami-07fc49651f62c2488`
-- control-node instance type: `t3.micro`
-
-- staging private IPv4: `172.31.0.178`
-- staging public IPv4: `16.16.99.100`
-- staging instance ID: `i-083cdcdaaf7285bca`
-- staging AMI: `ami-07fc49651f62c2488`
-- staging instance type: `t3.small`
-
-- production private IPv4: `172.31.14.83`
-- production public IPv4: `13.53.140.69`
-- production instance ID: `i-08c16aa2bcd770584`
-- production AMI: `ami-07fc49651f62c2488`
-- production instance type: `t3.small`
-
 Immediately store the addresses in the current PowerShell session. The commands prompt you for the values because AWS assigns them only after launch:
 
 ```powershell
 $key = "$env:USERPROFILE\.ssh\dat6005.pem"
-$controlPublic = "16.170.254.115"
+$controlPrivate= "172.31.47.34"
 $stagingPrivate = "172.31.0.178"
-$stagingPublic = "16.16.99.100"
-$productionPrivate = "172.31.14.83"
-$productionPublic = "13.53.140.69"
+$productionPrivate = "172.31.14.83"  
+$controlPublic = "16.171.142.167"
+$stagingPublic = "16.16.167.185"
+$productionPublic = "16.192.215.177"
 ```
 
 The SSH username for Amazon Linux 2023 is:

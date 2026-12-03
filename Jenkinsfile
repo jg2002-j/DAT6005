@@ -11,32 +11,32 @@ pipeline {
     parameters {
         booleanParam(
             name: 'DEPLOY_TO_AWS',
-            defaultValue: false,
+            defaultValue: true,
             description: 'Deploy a successful main-branch image to staging and production.'
         )
         string(
             name: 'CONTROL_HOST',
-            defaultValue: '',
+            defaultValue: '16.171.142.167',
             description: 'Public IPv4 address or DNS name of the Amazon Linux Ansible control node.'
         )
         string(
             name: 'STAGING_PRIVATE_HOST',
-            defaultValue: '',
+            defaultValue: '172.31.0.178',
             description: 'Private IPv4 address of the staging managed node.'
         )
         string(
             name: 'PRODUCTION_PRIVATE_HOST',
-            defaultValue: '',
+            defaultValue: '172.31.14.83',
             description: 'Private IPv4 address of the production managed node.'
         )
         string(
             name: 'STAGING_PUBLIC_HOST',
-            defaultValue: '',
+            defaultValue: '16.16.167.185',
             description: 'Public IPv4 address used by Jenkins to verify staging.'
         )
         string(
             name: 'PRODUCTION_PUBLIC_HOST',
-            defaultValue: '',
+            defaultValue: '16.192.215.177',
             description: 'Public IPv4 address used by Jenkins to verify production.'
         )
         string(
