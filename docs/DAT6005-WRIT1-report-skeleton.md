@@ -26,28 +26,54 @@ Use numbered captions and refer to every figure/table from the main text.
 
 ## Recommended main-body evidence set
 
-The implementation plan lists all supporting screenshots. Use a smaller, readable set in the report:
+The implementation plan lists all supporting screenshots. Use the smaller set below in the report and retain all other screenshots as supporting evidence.
 
 | Suggested figure | Source evidence | Main claim |
 |---|---|---|
-| Figure 1 — solution/lifecycle architecture | Create from the final three-instance topology | Explains the complete system |
-| Figure 2 — repository and commit history | `20-github-repository.png`, `21-github-commit-history.png` | Version-controlled incremental development |
-| Figure 3 — Maven tests and coverage | `04-maven-build-success.png`, `05-jacoco-coverage.png` | Automated testing and quality gate |
-| Figure 4 — Swagger UI case study | `07-swagger-ui.png`, `08-swagger-execute.png` | Working application functionality |
-| Figure 5 — local monitored stack | `11-compose-services.png`, `13-prometheus-target-up.png`, `14-grafana-dashboard.png` | Containerised operation and monitoring |
-| Figure 6 — event-driven trigger | `25-github-webhook-200.png`, `27-jenkins-github-trigger.png` | Git push automatically starts Jenkins |
-| Figure 7 — CI and released image | `28-jenkins-stage-view.png`, `31-dockerhub-release-tag.png` | Automated build, test and release |
-| Figure 8 — AWS topology/security | Create a topology diagram and combine it with `36-control-security-group.png`, `37-managed-security-group.png` | IaaS environments and network controls |
-| Figure 9 — Ansible readiness | `41-ansible-version-control-node.png`, `42-ansible-syntax-check.png`, `43-ansible-ping.png` | Control/managed-node configuration |
-| Figure 10 — staging deployment | `47-staging-ansible-recap.png`, `48-staging-health.png`, `48-staging-swaggerui.png` | Automated staging and verification |
-| Figure 11 — controlled production promotion | `49-production-approval.png`, both `50-same-image-promotion-*.png` files, `51-production-ansible-recap.png` | Continuous delivery and immutable promotion |
-| Figure 12 — production operation/monitoring | `52-production-swaggerui.png`, `53-ec2-running-containers.png`, `59-production-prometheus-target-up.png`, `60-production-grafana-dashboard.png` | Deployed functionality and feedback |
-| Figure 13 — rollback | `55-previous-image-tag.png`, `57-rollback-ansible-recap.png`, `58-rollback-health-restored.png` | Automated recovery |
-| Figure 14 — selected troubleshooting evidence | Select three or four files from `63-challenge-*` through `69-challenge-*` | Critical problem solving |
+| Figure 1 — solution/lifecycle architecture | Create from the final GitHub/Jenkins/Docker Hub/three-EC2 topology | Explains the complete system |
+| Figure 2 — case-study API | Combine `07-swagger-ui.png` and `08-swagger-execute.png` | Working functionality and generated API documentation |
+| Figure 3 — source control | Combine `20-github-repository.png` and `21-github-commit-history.png` | Version-controlled incremental development |
+| Figure 4 — automated tests and coverage | Combine `04-maven-build-success.png`, `05-jacoco-coverage.png` and `29-jenkins-test-results.png` | Local and CI quality evidence |
+| Figure 5 — local container operation | Combine `11-compose-services.png`, `14-grafana-dashboard.png` and `15-metrics-after-traffic.png` | Containerisation and local feedback |
+| Figure 6 — event-driven CI | Combine `25-github-webhook-200.png`, `27-jenkins-github-trigger.png` and `28-jenkins-stage-view.png` | Git push automatically starts Jenkins |
+| Figure 7 — released artefact | `31-dockerhub-release-tag.png` plus a small traceability table | Versioned immutable release |
+| Figure 8 — AWS and Ansible architecture | Create a topology diagram and combine `36-control-security-group.png`, `37-managed-security-group.png` and `43-ansible-ping.png` | IaaS security and control/managed-node connectivity |
+| Figure 9 — staging deployment | Combine `47-staging-ansible-recap.png`, `48-staging-health.png` and `48-staging-swaggerui.png` | Automated staging and verification |
+| Figure 10 — controlled production promotion | Combine `49-production-approval.png`, both `50-same-image-promotion-*.png` files and `51-production-ansible-recap.png` | Continuous delivery and immutable promotion |
+| Figure 11 — production operation | Combine `52-production-swaggerui.png` and `53-ec2-running-containers.png` | Deployed functionality and running services |
+| Figure 12 — production monitoring | Combine `59-production-prometheus-target-up.png` and `60-production-grafana-dashboard.png` | Cloud health and operational feedback |
+| Figure 13 — rollback and recovery | `58-rollback.png` plus a small before/after image and duration table | Automated recovery to a previous version |
 
 Combine related screenshots into labelled figures so they remain readable. Place extra evidence in your retained evidence folder, not automatically in an appendix.
 
-Current status: Phases 1–10 are complete. Phase 11 rollback, final production monitoring and report assembly remain.
+Current status: the implementation lifecycle, production monitoring and rollback are complete. Report writing, evidence composition, referencing, final validation and submission remain.
+
+## Final report argument
+
+The report should make one connected argument:
+
+> A small Quarkus API was moved through a traceable DevOps lifecycle in which GitHub events triggered Jenkins, automated tests and coverage gates created quality feedback, Docker produced one versioned artefact, Ansible promoted that artefact through AWS staging and production, and Prometheus/Grafana plus rollback provided operational feedback and recovery.
+
+Each section should advance that argument rather than describe tools independently.
+
+## Section-by-section writing map
+
+| Section | Approximate words | Paragraph sequence | Main evidence |
+|---|---:|---|---|
+| 1. Introduction | 200 | DevOps definition → collaboration/feedback → report aim and scope | No screenshot required |
+| 2. Case study | 250 | Student problem → functional/non-functional requirements → technology/scope rationale | Figures 1–2 |
+| 3.1 Plan | 180 | User stories → task sequence → risks/controls | User-story and risk tables |
+| 3.2 Code | 220 | Architecture/package structure → REST/validation/metrics → Git workflow → limitations | Figure 3 and short code excerpts |
+| 3.3 Build | 200 | Maven Wrapper/toolchain → Quarkus fast-JAR/OpenAPI → multi-stage Docker/BuildKit | Build portion of Figure 4 and selected Dockerfile excerpt |
+| 3.4 Test | 250 | Unit tests → packaged integration tests → coverage gate → Jenkins/container smoke test → limitations | Figure 4 |
+| 3.5 Release | 200 | Jenkins version → Docker Hub tag → commit/image traceability → delivery versus deployment | Figures 6–7 |
+| 3.6 Deploy | 300 | AWS topology/security → Ansible preparation → staging → approval → production → rollback | Figures 8–10 and 13 |
+| 3.7 Operate | 220 | Container restart/health/logs → runbook → production state → operational limitations | Figure 11 |
+| 3.8 Monitor | 230 | Prometheus target/metrics → Grafana dashboard → traffic experiment → limitations/improvements | Figure 12 |
+| 4. Challenges | 300 | Compact challenge table → three or four deeper cause/solution/learning analyses | Refer to successful corrective evidence; failure screenshots are not required |
+| 5. Conclusion/reflection | 300 | Lifecycle findings → methodology comparison → personal learning → prioritised improvements | No new evidence |
+
+This totals approximately 2,850 words, leaving space for captions, tables and diagrams within the 3,000-word-equivalent limit.
 
 ---
 
@@ -55,20 +81,21 @@ Current status: Phases 1–10 are complete. Phase 11 rollback, final production 
 
 ## Purpose
 
-Write a concise explanation of:
+Write two concise paragraphs.
 
-- what DevOps means;
-- why collaboration, automation and feedback matter;
-- the report's purpose;
-- the chosen implementation;
-- what will be evaluated.
+**Paragraph 1 — concept and relevance**
 
-Suggested structure:
+- Define DevOps as a cultural and technical approach joining development and operations.
+- Explain shared responsibility, automation, frequent integration and rapid feedback.
+- State that DevOps aims to improve delivery speed and reliability rather than merely adding tools.
+- Support these claims with academic literature rather than YouTube/blog definitions.
 
-1. Define DevOps using academic literature.
-2. Explain the problem with development/operations silos.
-3. State that the report evaluates a complete lifecycle for the Study Planner.
-4. Preview Git, Jenkins, Maven, Docker, Ansible, AWS EC2, Prometheus and Grafana.
+**Paragraph 2 — report aim and argument**
+
+- State that the report evaluates implementation of the complete lifecycle for the Study Planner API.
+- Name GitHub, Jenkins, Maven, Quarkus, Docker, Docker Hub, AWS EC2, Ansible, Prometheus and Grafana once.
+- Explain that the evaluation focuses on automation, traceability, controlled promotion, operational feedback, recovery and limitations.
+- End with a sentence previewing the report structure.
 
 Critical point:
 
@@ -90,13 +117,17 @@ Support the definition and claims with Harvard citations from the books and auth
 
 ## 2.1 Problem and rationale
 
-Explain:
+Write one paragraph covering:
 
-- students need to track module tasks;
-- the application is deliberately small;
-- a small scope enables deeper lifecycle automation;
-- why Java 21, Maven and Quarkus 3.40 LTS were selected;
-- how Swagger UI makes the REST API testable and demonstrable.
+- the problem: students need to create, review, complete and delete module tasks;
+- why an API was appropriate for repeatable automated tests and container deployment;
+- why the deliberately small in-memory scope allowed more effort on CI/CD, cloud delivery and monitoring;
+- Java 21 as the LTS runtime already available on the VM;
+- Maven Wrapper for reproducible builds without a global Maven dependency;
+- Quarkus 3.40 LTS for Jakarta REST, fast-JAR packaging, health, metrics and OpenAPI;
+- Swagger UI for interactive demonstration and evidence.
+
+End by acknowledging that in-memory persistence and absent authentication are intentional limitations, not production recommendations.
 
 ## 2.2 Requirements
 
@@ -112,13 +143,28 @@ Include the following user stories in a table:
 | US6 | As an operator, I want health and metrics. | Quarkus health and Prometheus endpoints respond. |
 | US7 | As an API user, I want interactive documentation. | Swagger UI documents and invokes the REST operations. |
 
+After the table, add a short paragraph identifying non-functional requirements:
+
+- automated repeatable builds;
+- at least 70% line coverage;
+- versioned container images;
+- health verification after deployment;
+- credentials outside source control;
+- monitoring and rollback.
+
 ## 2.3 Architecture
 
-Insert:
+Insert Figure 1 and explain it in one paragraph:
 
-- application component diagram;
-- lifecycle diagram showing GitHub → Jenkins → Docker Hub → AWS EC2;
-- short explanation of staging and production.
+- GitHub stores source and emits push events;
+- ngrok forwards webhooks to local Jenkins;
+- Jenkins builds/tests/releases;
+- Docker Hub stores the versioned image;
+- Jenkins reaches an Amazon Linux control node;
+- Ansible uses private IPs to manage staging and production;
+- Prometheus and Grafana run beside the application on each managed node.
+
+Then insert Figure 2 and briefly describe the user-facing REST operations and generated Swagger UI.
 
 Use:
 
@@ -133,15 +179,15 @@ This is worth 60%. Give it the most evidence and analysis.
 
 ## 3.1 Plan — approximately 180 words
 
-Include:
+Write two paragraphs.
 
-- user stories and acceptance criteria;
-- task breakdown;
-- implementation order;
-- simple timeline or Kanban screenshot;
-- risk list.
+**Paragraph 1 — incremental plan**
 
-Risks to discuss:
+- Refer back to the user stories and acceptance criteria.
+- Explain the implementation order: application → tests → Docker → local monitoring → Jenkins/webhook → Docker Hub → AWS/Ansible → production monitoring → rollback.
+- Explain that each increment produced verifiable evidence before the next dependency was introduced.
+
+**Paragraph 2 — risks and controls**
 
 - cloud cost;
 - credential exposure;
@@ -150,7 +196,7 @@ Risks to discuss:
 - monitoring overhead;
 - limited time.
 
-Explain how work was split into small, testable increments.
+Present these in a compact risk table with likelihood/impact/control. Include the USD 100 credit, AWS Budget, restricted security groups, Jenkins Credentials, pinned host keys, manual production approval and versioned rollback image.
 
 Evidence:
 
@@ -159,22 +205,23 @@ Evidence:
 
 ## 3.2 Code — approximately 220 words
 
-Explain:
+Write three short paragraphs.
 
-- Java package structure;
-- REST endpoints;
-- validation;
-- in-memory service;
-- custom metrics;
-- use of VS Code;
-- Git repository and commit strategy.
+**Paragraph 1 — application structure**
 
-Include only short, relevant excerpts:
+- Describe `StudyTaskResource`, `StudyTaskService`, request/response records and exception mapper.
+- Explain Jakarta REST, CDI and Bean Validation responsibilities.
+- Mention SmallRye OpenAPI annotations and generated Swagger UI.
 
-- Jakarta REST resource endpoint;
-- service method;
-- validation record;
-- metrics registration.
+**Paragraph 2 — operational code**
+
+- Explain `/q/health/ready`, `/q/metrics` and the custom task counters/gauge.
+- Include one short code excerpt showing either metric registration or a representative REST endpoint.
+
+**Paragraph 3 — source control and scope**
+
+- Explain VS Code use, the GitHub repository and incremental commit history using Figure 3.
+- Explain why real values such as credentials, `.env`, private keys and runtime inventory were excluded from Git.
 
 Critically justify in-memory storage:
 
@@ -196,15 +243,19 @@ Evidence:
 
 ## 3.3 Build — approximately 200 words
 
-Explain:
+Write two paragraphs.
 
-- Maven Wrapper removes dependence on a global Maven installation;
-- Java 21 and Maven Enforcer create a reproducible toolchain;
-- Quarkus packaging produces a fast-JAR application directory;
-- OpenAPI is generated during the Maven build;
-- Jenkins runs Maven automatically;
-- multi-stage Docker build separates build and runtime environments;
-- Docker layer/cache ordering.
+**Paragraph 1 — Maven/Quarkus build**
+
+- Explain Maven Wrapper 3.9.16, Java 21 enforcement and `clean verify`.
+- Explain Quarkus fast-JAR output and generated OpenAPI artefacts.
+- State that the same command runs locally and in Jenkins.
+
+**Paragraph 2 — container build**
+
+- Explain the multi-stage Dockerfile: Maven build stage and non-root Java runtime stage.
+- Explain BuildKit dependency caching and `docker buildx build --load`.
+- Explain why the image label includes the release version.
 
 Evaluate:
 
@@ -221,60 +272,50 @@ Evidence:
 
 ## 3.4 Test — approximately 250 words
 
-Explain:
+Write three paragraphs.
 
-- service unit tests;
-- plain JUnit service/resource unit tests;
-- packaged fast-JAR integration tests using `@QuarkusIntegrationTest` and REST Assured;
-- validation test;
-- health, metrics, OpenAPI and Swagger UI tests;
-- nine automated tests across unit and packaged integration phases;
-- JaCoCo line coverage;
-- 70% coverage gate;
-- Jenkins JUnit publishing;
-- container smoke test.
+**Paragraph 1 — test layers**
 
-Demonstrate continuous feedback:
+- Explain six plain JUnit service/resource unit tests.
+- Explain three packaged fast-JAR integration tests using `@QuarkusIntegrationTest` and REST Assured.
+- Identify covered behaviour: CRUD lifecycle, validation, exception mapping, health, metrics, OpenAPI and Swagger UI.
 
-1. capture a deliberately failing test/build;
-2. explain the cause;
-3. fix it;
-4. show the successful rerun.
+**Paragraph 2 — automated evidence**
 
-Critically state:
+- Explain JaCoCo, the 70% line-coverage gate and the achieved coverage shown in Figure 4.
+- Explain Jenkins JUnit publishing and archived reports.
+- Explain the image smoke test using Docker health plus `docker exec` endpoint checks.
 
-- coverage measures execution, not correctness;
-- a small test suite cannot prove all behaviour;
-- production tests would need security, resilience and performance coverage.
+**Paragraph 3 — evaluation**
+
+- Coverage measures execution, not correctness.
+- Nine tests are proportionate to the case study but do not cover security, load, resilience or persistent data.
+- Explain why failed builds stop release/deployment.
 
 Evidence:
 
 - `29-jenkins-test-results.png`;
 - `05-jacoco-coverage.png`;
-- a combined failed/fixed Jenkins figure using `63-challenge-buildkit.png` or `64-challenge-smoke-network.png`;
+- `46-complete-jenkins-stage-view.png` for the successful corrected pipeline;
 - a short excerpt from `StudyTaskServiceTest` or `StudyTaskResourceIT`.
 
 ## 3.5 Release — approximately 200 words
 
-Explain:
+Write two paragraphs.
 
-- Jenkins creates a traceable version such as `1.0.12-a1b2c3d4`, combining build 12 and a shortened commit;
-- the Maven project version is updated in the workspace;
-- Docker image receives the same version;
-- image is pushed to Docker Hub;
-- Git commit provides source traceability;
-- only `main` publishes a release.
+**Paragraph 1 — traceable release**
 
-Clarify:
+- Explain the `1.0.<Jenkins build>-<short commit>` version format.
+- Explain how Jenkins updates the Maven workspace version, tags the image and publishes it to `jg2002/dat6005-study-planner`.
+- Use Figure 7 and a small traceability table containing commit, build and image.
+- State that only `main` publishes.
 
-- continuous delivery keeps the release ready;
-- production still requires approval;
-- therefore this is not unrestricted continuous deployment.
+**Paragraph 2 — delivery model**
 
-Discuss immutable promotion:
-
-- staging and production use the same image tag;
-- rebuilding separately would introduce uncertainty.
+- Distinguish continuous integration, continuous delivery and continuous deployment.
+- Explain that the release is available automatically, staging deployment is automated, and production requires approval.
+- Explain why staging and production receive the same image tag rather than separate rebuilds.
+- Evaluate Docker Hub as suitable for coursework but less controlled than a private scanned/signed registry.
 
 Evidence:
 
@@ -285,48 +326,35 @@ Evidence:
 
 ## 3.6 Deploy — approximately 300 words
 
-Explain:
+Write four compact paragraphs.
 
-- personal AWS account funded by USD 100 student credit;
-- Amazon Linux 2023 control, staging and production EC2 instances;
-- the first EC2 instance as the Ansible control node and the other two as managed nodes;
-- Jenkins SSH credential;
-- Ansible inventory/host parameters;
-- playbook tasks;
-- Docker installation;
-- configuration copy;
-- image pull;
-- Compose update;
-- health verification;
-- manual production approval.
+**Paragraph 1 — AWS architecture and security**
 
-Explain why AWS account credentials were not embedded in Jenkins: the instances were created through the AWS Console and subsequent deployment used one Jenkins-managed EC2 SSH key with agent forwarding and pinned host keys.
+- Explain the personal AWS account/credit and three Amazon Linux 2023 EC2 instances.
+- Identify control, staging and production roles.
+- Explain separate security groups: public SSH only to control; managed-node SSH from the control security group; application/monitoring ports from the authorised IP.
+- Refer to Figure 8.
 
-Explain the webhook:
+**Paragraph 2 — Ansible preparation**
 
-- GitHub push event;
-- temporary ngrok endpoint;
-- Jenkins build starts automatically.
+- Explain Jenkins Credentials, SSH-agent forwarding and pinned known-host files.
+- State why AWS account credentials were not embedded in Jenkins.
+- Explain the dynamic inventory using managed-node private IPs.
+- Explain Python 3.13/Ansible Core on the control node, syntax check and Ansible ping.
 
-Evaluate deployment strategy:
+**Paragraph 3 — promotion**
 
-- current Compose update resembles recreate/rolling at container level;
-- downtime and single-instance limitations;
-- compare with blue-green or canary;
-- explain why the simpler approach is proportionate.
+- Explain playbook tasks: Docker/Compose installation, configuration transfer, image pull, Compose update and readiness check.
+- Use Figure 9 for staging.
+- Explain the production input gate and immutable promotion using Figure 10.
+- Characterise the current single-container update as a recreate-style deployment with possible downtime; contrast it briefly with rolling, blue-green and canary approaches.
 
-Evaluate personal-account constraints such as finite student credit, delayed billing data, changing public IP addresses and the need to stop/terminate unused instances.
+**Paragraph 4 — rollback and constraints**
 
-Include rollback:
-
-- a separate version-controlled `Jenkinsfile.rollback`;
-- a dedicated Jenkins rollback job using Pipeline script from SCM;
-- validation that the target belongs to `jg2002/dat6005-study-planner` and is not `latest`;
-- manual confirmation of the exact rollback image;
-- reuse of the production Ansible inventory/playbook with `--limit production`;
-- the previous image tag;
-- readiness verification and measured recovery time;
-- restoration of the preferred release after evidence collection.
+- Explain the version-controlled `Jenkinsfile.rollback` and dedicated Pipeline-from-SCM job.
+- Explain validation against `latest`, confirmation of the exact image, reuse of the same playbook with `--limit production`, readiness verification and measured recovery time.
+- Refer to Figure 13.
+- Evaluate finite credit, billing delay, changing public IPs, single-instance environments and the need to stop/terminate resources.
 
 Evidence:
 
@@ -334,19 +362,23 @@ Evidence:
 - `43-ansible-ping.png` and `47-staging-ansible-recap.png`;
 - `49-production-approval.png`;
 - both `50-same-image-promotion-*.png` files and `51-production-ansible-recap.png`;
-- `57-rollback-ansible-recap.png` and `58-rollback-health-restored.png`.
+- `58-rollback.png`.
 
 ## 3.7 Operate — approximately 220 words
 
-Explain:
+Write two paragraphs plus the compact runbook.
 
-- Docker restart policy;
-- health check;
-- container status;
-- logs;
-- graceful shutdown;
-- version identification;
-- routine maintenance.
+**Paragraph 1 — operational controls**
+
+- Explain `restart: unless-stopped`, Docker health, Quarkus readiness and graceful shutdown.
+- Use Figure 11 to show the production Swagger UI and three running containers.
+- Explain how `docker inspect` identifies the deployed image and how Compose/log commands support diagnosis.
+
+**Paragraph 2 — evaluation**
+
+- Explain that automatic restart can mask repeated faults.
+- Explain that logs are local, there is no load balancer/high availability and data is in memory.
+- Explain the effect of container recreation on task data.
 
 Provide a small operational runbook:
 
@@ -366,46 +398,37 @@ Critically evaluate:
 
 Evidence:
 
-- outstanding `53-ec2-running-containers.png`;
+- `53-ec2-running-containers.png`;
 - a short sanitised production container-log excerpt;
 - `52-production-swaggerui.png` as evidence that the operational API documentation is available.
 
 ## 3.8 Monitor — approximately 230 words
 
-Explain:
+Write two paragraphs.
 
-- SmallRye Health readiness;
-- Prometheus scrape configuration;
-- Grafana provisioning;
-- HTTP request rate;
-- JVM memory;
-- task totals;
-- target status.
+**Paragraph 1 — monitoring implementation**
 
-Perform and record a simple experiment:
+- Explain Prometheus scraping `/q/metrics` every 15 seconds.
+- Explain the provisioned Grafana data source/dashboard.
+- Identify target status, HTTP request rate, JVM memory and custom task metrics.
+- Use Figure 12 to show the production target and dashboard.
+- Explain that local evidence first validated the design before cloud deployment.
 
-1. observe the idle baseline;
-2. send repeated API requests;
-3. create and complete tasks;
-4. show metrics changing;
-5. stop the application briefly;
-6. show Prometheus `up` change;
-7. restore service.
+**Paragraph 2 — evaluation**
 
-Critically evaluate:
-
-- dashboard proves visibility but not a complete observability strategy;
-- no alert notification channel;
-- seven-day local retention;
-- per-VM monitoring is not centralised;
-- useful future work includes alerts, central logs and distributed traces.
+- Explain that dashboards provide visibility but not automatic remediation.
+- State that no alert channel or central log aggregation was implemented.
+- Discuss seven-day retention and duplicated per-environment monitoring.
+- Propose alerts, centralised logs/traces and service-level objectives as future work.
+- If the optional stop/restart experiment was not performed, do not claim that it was.
 
 Evidence:
 
 - `13-prometheus-target-up.png` for the local baseline;
 - `14-grafana-dashboard.png` and `15-metrics-after-traffic.png` for local monitoring;
-- outstanding `59-production-prometheus-target-up.png`;
-- outstanding `60-production-grafana-dashboard.png` and `61-production-metrics-after-traffic.png`;
+- `59-production-prometheus-target-up.png`;
+- `60-production-grafana-dashboard.png`;
+- optional `61-production-metrics-after-traffic.png` if collected;
 - optional `62-production-monitoring-recovery.png`.
 
 ---
@@ -419,14 +442,14 @@ Use a structured table before detailed analysis:
 | Docker engine unavailable initially | Docker Desktop stopped | Client existed but API failed | Start engine and verify server | `02-docker-engine-running.png` supports the resolved state |
 | Grafana image could not be pulled | Requested `13.4.0` tag did not exist | Compared Compose output with registry tags | Pin verified `13.3.2` release | Include the sanitised failed/passed pull output if retained |
 | Grafana returned an empty response | Host port was mapped to container port 3001 although Grafana listened on 3000 | Compared `docker compose ps` with Grafana logs | Map host 3001 to container 3000 | Optional backfill `70-challenge-grafana-port.png` |
-| Jenkins image build failed | BuildKit cache mounts were sent to the legacy builder | Read the Docker error and inspected the Jenkins Docker CLI plugins | Add Buildx and use `docker buildx build --load` | Backfill `63-challenge-buildkit.png` |
-| Jenkins smoke test timed out | `localhost` inside Jenkins referred to Jenkins while the application was a sibling container | Compared the successful container ID with repeated failed requests | Poll Docker health and check endpoints through `docker exec` | Backfill `64-challenge-smoke-network.png` |
+| Jenkins image build failed | BuildKit cache mounts were sent to the legacy builder | Read the Docker error and inspected the Jenkins Docker CLI plugins | Add Buildx and use `docker buildx build --load` | Successful fix supported by `19-jenkins-build-tools.png` and `46-complete-jenkins-stage-view.png` |
+| Jenkins smoke test timed out | `localhost` inside Jenkins referred to Jenkins while the application was a sibling container | Compared the successful container ID with repeated failed requests | Poll Docker health and check endpoints through `docker exec` | Successful pipeline in `46-complete-jenkins-stage-view.png` |
 | GitHub could not initially trigger useful work | A webhook cannot create a Jenkins job | Checked webhook delivery and Jenkins job configuration | Create/scan the Multibranch Pipeline before retesting | `25-github-webhook-200.png` and `27-jenkins-github-trigger.png` |
-| AWS stages could not call `sshagent` | The Jenkins SSH Agent plugin was not installed | Jenkins reported that the pipeline DSL method did not exist | Install/enable the SSH Agent plugin | Backfill `65-challenge-ssh-agent-plugin.png` |
-| Ansible installation failed | Amazon Linux system Python 3.9 was below the selected Ansible requirement | `pip` listed incompatible Python requirements | Install isolated Python 3.13 and Ansible Core 2.22.1 | Backfill `66-challenge-ansible-python.png`; successful state in `41-ansible-version-control-node.png` |
-| Managed host-key upload failed on repeat run | A previous secret-file copy had restrictive permissions | First transfer succeeded; later SCP returned permission denied | Upload to a unique build-number path, then atomically replace and `chmod 600` | Backfill `67-challenge-known-host-permission.png` |
-| Control-node SSH suddenly failed | EC2 public IPv4 changed after stop/start while Jenkins retained the old pinned host entry | Compared the old/new public address and SSH verification error | Verify the new fingerprint and update `aws-control-known-hosts` | Backfill `68-challenge-host-key-change.png` |
-| Grafana password validation failed | The initial secret `grafana` was fewer than 12 characters | Ansible assertion showed the failed length policy | Generate and store a stronger secret-text credential | Backfill `69-challenge-grafana-password.png` |
+| AWS stages could not call `sshagent` | The Jenkins SSH Agent plugin was not installed | Jenkins reported that the pipeline DSL method did not exist | Install/enable the SSH Agent plugin | Installed plugin shown in `18-jenkins-plugins.png` |
+| Ansible installation failed | Amazon Linux system Python 3.9 was below the selected Ansible requirement | `pip` listed incompatible Python requirements | Install isolated Python 3.13 and Ansible Core 2.22.1 | Successful version in `41-ansible-version-control-node.png` |
+| Managed host-key upload failed on repeat run | A previous secret-file copy had restrictive permissions | First transfer succeeded; later SCP returned permission denied | Upload to a unique build-number path, then atomically replace and `chmod 600` | Successful credentials/connectivity in `40-aws-jenkins-credentials-ids.png` and `43-ansible-ping.png` |
+| Control-node SSH suddenly failed | EC2 public IPv4 changed after stop/start while Jenkins retained the old pinned host entry | Compared the old/new public address and SSH verification error | Verify the new fingerprint and update `aws-control-known-hosts` | Successful subsequent deployment in Figures 9–10 |
+| Grafana password validation failed | The initial secret `grafana` was fewer than 12 characters | Ansible assertion showed the failed length policy | Generate and store a stronger secret-text credential | Working dashboards in `14-grafana-dashboard.png` and `60-production-grafana-dashboard.png` |
 
 Select three or four challenges that cover different parts of the lifecycle. Strong choices are BuildKit, sibling-container networking, Python/Ansible compatibility and repeatable SSH host-key management.
 
@@ -439,7 +462,15 @@ For each selected challenge:
 5. state the verified outcome;
 6. explain what was learned.
 
-Do not invent failures or results.
+Failure screenshots are not required. Use the exact console messages described in your implementation notes, current successful evidence and small Jenkinsfile/Dockerfile excerpts to substantiate the analysis. Do not invent failures or results.
+
+Recommended 300-word structure:
+
+1. one sentence introducing troubleshooting as iterative feedback;
+2. a compact table naming four challenges, causes and fixes;
+3. one paragraph analysing BuildKit and container networking;
+4. one paragraph analysing Python/Ansible and repeatable SSH/host-key management;
+5. one concluding sentence explaining how the fixes improved reliability and idempotence.
 
 ---
 
@@ -447,30 +478,30 @@ Do not invent failures or results.
 
 ## 5.1 Findings
 
-Summarise whether the implementation met each lifecycle goal.
+Write one paragraph that answers whether the project met the lifecycle objective:
 
-Avoid repeating every tool. Focus on:
+- Git/GitHub provided source traceability;
+- Jenkins automated build, test and release;
+- one versioned image was promoted through staging and production;
+- Ansible automated repeatable configuration/deployment;
+- health, Prometheus and Grafana provided operational feedback;
+- rollback demonstrated recovery.
 
-- automation and feedback;
-- traceability;
-- repeatability;
-- controlled promotion;
-- operational visibility.
+Avoid listing every command.
 
 ## 5.2 Comparison with other approaches
 
-Compare:
+Write one paragraph comparing:
 
-- traditional development-to-operations handover;
-- Waterfall release batches;
+- traditional development-to-operations handover and large Waterfall release batches;
 - Agile iteration without integrated operations;
-- DevOps as an extension that joins development, delivery and operation.
+- DevOps as an extension that connects development, delivery and operation.
 
 Do not claim that DevOps replaces Agile; explain how they complement one another.
 
 ## 5.3 Personal learning
 
-Use a reflective structure:
+Write one genuine reflective paragraph:
 
 - initial understanding;
 - most difficult concept;
@@ -482,16 +513,12 @@ Connect this with the earlier PRES1 learning, but **do not reuse submitted wordi
 
 ## 5.4 Future improvements
 
-Prioritise:
+Write one prioritised paragraph rather than an unranked wish list. Recommended order:
 
-1. persistent database;
-2. application authentication;
-3. centralised logs and alerts;
-4. infrastructure as code for AWS;
-5. isolated ephemeral Jenkins agents;
-6. vulnerability scanning and software bill of materials;
-7. blue-green or canary deployment;
-8. Kubernetes only if justified by scale and confirmed module expectations.
+1. persistent database and authentication because current data/security limitations affect the application directly;
+2. infrastructure as code and isolated ephemeral Jenkins agents to improve repeatability and separation;
+3. vulnerability scanning, software bill of materials, central logs and alerts;
+4. blue-green/canary or Kubernetes only when scale and availability justify the complexity.
 
 End with a clear statement about how the project demonstrated the assessed learning outcomes.
 

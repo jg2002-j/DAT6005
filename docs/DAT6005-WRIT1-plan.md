@@ -563,8 +563,8 @@ The ngrok hostname changes when a free tunnel restarts. Copy the current HTTPS h
 | `29-jenkins-test-results.png` | Jenkins JUnit results: six unit plus three integration tests | Automated-test evidence |
 | `30-jenkins-coverage-artifact.png` | Archived JaCoCo report or its index opened from Jenkins | Quality-gate evidence |
 | `31-dockerhub-release-tag.png` | Docker Hub `jg2002/dat6005-study-planner` showing a version such as `1.0.12-a1b2c3d4` | Automated release evidence |
-| `63-challenge-buildkit.png` | Outstanding backfill: failed legacy-builder output and later successful Buildx stage | Genuine challenge/solution evidence |
-| `64-challenge-smoke-network.png` | Outstanding backfill: failed Jenkins localhost checks and corrected successful in-container checks | Container-networking learning |
+| `63-challenge-buildkit.png` | Optional only if the failed build log remains available | Genuine challenge/solution evidence |
+| `64-challenge-smoke-network.png` | Optional only if the failed build log remains available | Container-networking learning |
 
 ## Phase 8 — Create the Workshop 9 AWS environment
 
@@ -867,7 +867,7 @@ Use PowerShell to display the five current addresses for copying:
 | `50-same-image-promotion-production.png` | Captured: production image tag | Confirms the same release was promoted |
 | `51-production-ansible-recap.png` | Captured: production play recap with `failed=0` | Production deployment evidence |
 | `52-production-swaggerui.png` | Captured: production Swagger UI | Operational application evidence |
-| `53-ec2-running-containers.png` | Outstanding: sanitised `docker ps` on production | Operate-stage evidence |
+| `53-ec2-running-containers.png` | Captured: sanitised `docker ps` on production | Operate-stage evidence |
 
 ## Phase 11 — Demonstrate release and rollback
 
@@ -1058,11 +1058,11 @@ After recording rollback evidence, use the rollback job again with the newer kno
 
 | Filename | Capture | WRIT1 purpose |
 |---|---|---|
-| `54-version-traceability-table.png` | A small table containing commit, Jenkins build, Docker tag, staging and production | End-to-end traceability |
-| `55-previous-image-tag.png` | Docker Hub showing current and previous versioned tags | Identifies the recovery artefact |
-| `56-rollback-approval.png` | Jenkins asking for confirmation of the exact rollback image | Controlled recovery |
-| `57-rollback-ansible-recap.png` | Production play recap with `unreachable=0` and `failed=0` | Automated recovery |
-| `58-rollback-health-restored.png` | Restored image, readiness `UP` and measured duration | Recovery result and MTTR evidence |
+| `58-rollback.png` | Captured rollback evidence | Automated recovery |
+| `54-version-traceability-table.png` | Optional: create from the actual commit, Jenkins build, image and environments | End-to-end traceability |
+| `55-previous-image-tag.png` | Optional if not visible in `58`: Docker Hub previous tag | Identifies the recovery artefact |
+| `56-rollback-approval.png` | Optional if not visible in `58`: exact rollback confirmation | Controlled recovery |
+| `57-rollback-ansible-recap.png` | Optional if not visible in `58`: play recap with `failed=0` | Detailed automation evidence |
 
 Use a controlled rollback between two known-good versions. Do not deliberately introduce a security or data-loss failure.
 
@@ -1183,6 +1183,7 @@ C:\Users\Admin123\Downloads\DAT6005\docs\evidence
 | GitHub/CI/release | `20-github-repository.png`, `21-github-commit-history.png`, `25-github-webhook-200.png`, `27-jenkins-github-trigger.png`, `28-jenkins-stage-view.png`, `29-jenkins-test-results.png`, `30-jenkins-coverage-artifact.png`, `31-dockerhub-release-tag.png` |
 | AWS/Ansible | `36-control-security-group.png`, `37-managed-security-group.png`, `40-aws-jenkins-credentials-ids.png`, `41-ansible-version-control-node.png`, `42-ansible-syntax-check.png`, `43-ansible-ping.png`, `45-amazon-linux-docker-install.png` |
 | Staging/production | `46-complete-jenkins-stage-view.png`, `47-staging-ansible-recap.png`, `48-staging-health.png`, `48-staging-swaggerui.png`, `49-production-approval.png`, `50-same-image-promotion-production.png`, `50-same-image-promotion-staging.png`, `51-production-ansible-recap.png`, `52-production-swaggerui.png` |
+| Production operation/recovery | `53-ec2-running-containers.png`, `58-rollback.png`, `59-production-prometheus-target-up.png`, `60-production-grafana-dashboard.png` |
 
 Correct the Prometheus filename typo:
 
@@ -1192,14 +1193,13 @@ Rename-Item `
   13-prometheus-target-up.png
 ```
 
-### Outstanding core evidence
+### Optional additional evidence
 
-Collect:
+The essential lifecycle is already evidenced. Optional additions are:
 
-- `53-ec2-running-containers.png`;
-- Phase 11 files `54`–`58`;
-- production monitoring files `59`–`61`;
-- optional `62-production-monitoring-recovery.png`.
+- `54`–`57` only if `58-rollback.png` does not clearly show the selected version and successful result;
+- `61-production-metrics-after-traffic.png` if a traffic change is visible;
+- `62-production-monitoring-recovery.png` if the safe stop/restart experiment was performed.
 
 Useful but non-essential evidence not currently listed as captured:
 
@@ -1214,9 +1214,9 @@ Useful but non-essential evidence not currently listed as captured:
 
 Only backfill these if they strengthen a report figure. They are not all required because equivalent evidence already exists.
 
-### Backfill selected challenge evidence from Jenkins history
+### Optional challenge evidence from Jenkins history
 
-Open failed Jenkins builds and search their console output for:
+Failure screenshots were not retained and are not required. If old Jenkins builds remain available, optionally capture:
 
 | Filename | Search text | Challenge |
 |---|---|---|
@@ -1228,7 +1228,14 @@ Open failed Jenkins builds and search their console output for:
 | `68-challenge-host-key-change.png` | `Host key verification failed` | EC2 public-IP/known-host update |
 | `69-challenge-grafana-password.png` | `length >= 12` | Secret validation |
 
-You do not need all seven in the report. Retain them, then select three or four that demonstrate different types of reasoning.
+Do not delay the report if these logs are unavailable. Discuss three or four challenges accurately and support the successful fixes using:
+
+- `19-jenkins-build-tools.png` and `46-complete-jenkins-stage-view.png` for Buildx;
+- `46-complete-jenkins-stage-view.png` for the corrected smoke test;
+- `18-jenkins-plugins.png` for SSH Agent;
+- `41-ansible-version-control-node.png` for Python/Ansible compatibility;
+- `40-aws-jenkins-credentials-ids.png` and `43-ansible-ping.png` for SSH/host-key management;
+- `14-grafana-dashboard.png` and `60-production-grafana-dashboard.png` for the corrected Grafana configuration.
 
 ### Evidence handling rules
 
@@ -1312,16 +1319,12 @@ Completed:
 
 Remaining:
 
-1. capture `53-ec2-running-containers.png`;
-2. perform the controlled rollback and collect `54`–`58`;
-3. capture production Prometheus/Grafana evidence `59`–`61`;
-4. optionally capture controlled monitoring recovery `62`;
-5. backfill three or four challenge screenshots `63`–`69`;
-6. build the report evidence index;
-7. write and critically edit the report;
-8. verify references, word count, AI acknowledgement and PDF;
-9. submit;
-10. stop/terminate AWS resources after preserving evidence.
+1. optionally capture metrics-after-traffic or extra rollback detail if useful;
+2. build the report evidence index and combined figures;
+3. write and critically edit the report;
+4. verify references, word count, AI acknowledgement and PDF;
+5. submit;
+6. stop/terminate AWS resources after preserving evidence.
 
 ## Important limitations to discuss critically
 
