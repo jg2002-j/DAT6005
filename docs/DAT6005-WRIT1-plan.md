@@ -384,7 +384,7 @@ Evidence:
 | `13-prometheus-target-up.png` | `http://localhost:9090/targets` with `study-planner` marked `UP` | Monitor evidence |
 | `14-grafana-dashboard.png` | Provisioned dashboard at `http://localhost:3001` | Monitoring visualisation evidence |
 | `15-metrics-after-traffic.png` | Grafana panels after repeated API requests and task creation | Continuous operational feedback |
-| `16-grafana-port-challenge.png` | Sanitised terminal evidence showing the original port conflict and corrected `3001:3000` mapping | Genuine challenge/solution evidence |
+| `70-challenge-grafana-port.png` | Optional backfill: sanitised terminal evidence showing the original port conflict and corrected `3001:3000` mapping | Genuine challenge/solution evidence |
 
 For the error screenshot, include only the relevant error and corrected `docker compose ps` line.
 
@@ -557,14 +557,14 @@ The ngrok hostname changes when a free tunnel restarts. Copy the current HTTPS h
 | Filename | Capture | WRIT1 purpose |
 |---|---|---|
 | `25-github-webhook-200.png` | GitHub **Recent Deliveries**, green tick and HTTP 200 | Event-driven automation evidence |
-| `26-ngrok-webhook.png` | `http://localhost:4040` showing `POST /github-webhook/` and 200 | Webhook forwarding evidence |
+| `26-ngrok-webhook.png` | Optional backfill: `http://localhost:4040` showing `POST /github-webhook/` and 200 | Additional webhook-forwarding evidence |
 | `27-jenkins-github-trigger.png` | Jenkins build cause showing GitHub push | Continuous integration trigger |
 | `28-jenkins-stage-view.png` | Green Checkout, Build/Test, Build image, Smoke test and Publish stages | End-to-end CI/release evidence |
 | `29-jenkins-test-results.png` | Jenkins JUnit results: six unit plus three integration tests | Automated-test evidence |
 | `30-jenkins-coverage-artifact.png` | Archived JaCoCo report or its index opened from Jenkins | Quality-gate evidence |
 | `31-dockerhub-release-tag.png` | Docker Hub `jg2002/dat6005-study-planner` showing a version such as `1.0.12-a1b2c3d4` | Automated release evidence |
-| `32-buildkit-challenge.png` | Sanitised failed legacy-builder output and later successful Buildx stage | Genuine challenge/solution evidence |
-| `33-smoke-network-challenge.png` | Sanitised failed Jenkins localhost checks and corrected successful in-container checks | Container-networking learning |
+| `63-challenge-buildkit.png` | Outstanding backfill: failed legacy-builder output and later successful Buildx stage | Genuine challenge/solution evidence |
+| `64-challenge-smoke-network.png` | Outstanding backfill: failed Jenkins localhost checks and corrected successful in-container checks | Container-networking learning |
 
 ## Phase 8 — Create the Workshop 9 AWS environment
 
@@ -674,7 +674,7 @@ Immediately store the addresses in the current PowerShell session. The commands 
 $key = "$env:USERPROFILE\.ssh\dat6005.pem"
 $controlPrivate= "172.31.47.34"
 $stagingPrivate = "172.31.0.178"
-$productionPrivate = "172.31.14.83"  
+$productionPrivate = "172.31.14.83"
 $controlPublic = "16.171.142.167"
 $stagingPublic = "16.16.167.185"
 $productionPublic = "16.192.215.177"
@@ -858,61 +858,379 @@ Use PowerShell to display the five current addresses for copying:
 
 | Filename | Capture | WRIT1 purpose |
 |---|---|---|
-| `46-complete-jenkins-stage-view.png` | Full green pipeline from Checkout through production | Complete lifecycle integration |
-| `47-staging-ansible-recap.png` | Staging play recap with `failed=0` | Automated staging deployment |
-| `48-staging-health.png` | Staging readiness URL opened through the current `$stagingPublic` address, with the address redacted in the report | Post-deployment verification |
-| `49-production-approval.png` | Jenkins waiting at **Approve production** | Continuous delivery versus deployment |
-| `50-same-image-promotion.png` | Jenkins logs showing the same versioned `jg2002/dat6005-study-planner` tag for staging and production | Immutable artefact promotion |
-| `51-production-ansible-recap.png` | Production play recap with `failed=0` | Production deployment evidence |
-| `52-production-swagger.png` | Production Swagger UI showing Study Tasks endpoints | Operational application evidence |
-| `53-ec2-running-containers.png` | Sanitised `docker ps` on a managed node | Operate-stage evidence |
+| `46-complete-jenkins-stage-view.png` | Captured: full green pipeline from Checkout through production | Complete lifecycle integration |
+| `47-staging-ansible-recap.png` | Captured: staging play recap with `failed=0` | Automated staging deployment |
+| `48-staging-health.png` | Captured: staging readiness result | Post-deployment verification |
+| `48-staging-swaggerui.png` | Captured: staging Swagger UI | Staging functionality |
+| `49-production-approval.png` | Captured: Jenkins waiting at **Approve production** | Continuous delivery versus deployment |
+| `50-same-image-promotion-staging.png` | Captured: staging image tag | First half of immutable promotion evidence |
+| `50-same-image-promotion-production.png` | Captured: production image tag | Confirms the same release was promoted |
+| `51-production-ansible-recap.png` | Captured: production play recap with `failed=0` | Production deployment evidence |
+| `52-production-swaggerui.png` | Captured: production Swagger UI | Operational application evidence |
+| `53-ec2-running-containers.png` | Outstanding: sanitised `docker ps` on production | Operate-stage evidence |
 
 ## Phase 11 — Demonstrate release and rollback
 
-Release tags use the Jenkins build number and Git commit:
+Phase 11 restores production to a previous **known-good** Docker image using Jenkins and the same Ansible playbook. Do not deploy deliberately broken code.
+
+### 1. Confirm the rollback pipeline file
+
+The Git repository must contain:
+
+```text
+C:\Users\Admin123\Downloads\DAT6005\Jenkinsfile.rollback
+```
+
+Check:
+
+```powershell
+cd C:\Users\Admin123\Downloads\DAT6005
+Test-Path .\Jenkinsfile.rollback
+```
+
+Expected:
+
+```text
+True
+```
+
+If it has not been committed:
+
+```powershell
+git add Jenkinsfile.rollback
+git commit -m "deploy: add controlled production rollback pipeline"
+git push
+```
+
+### 2. Create the Jenkins rollback job
+
+Open `http://localhost:8081`:
+
+1. Select **New Item**.
+2. Name it `DAT6005-Rollback`.
+3. Select **Pipeline** and then **OK**.
+4. Under **Pipeline**, set:
+
+| Field | Value |
+|---|---|
+| Definition | Pipeline script from SCM |
+| SCM | Git |
+| Repository URL | `https://github.com/jg2002-j/DAT6005.git` |
+| Credentials | `github-credentials` if required |
+| Branch Specifier | `*/main` |
+| Script Path | `Jenkinsfile.rollback` |
+| Lightweight checkout | Enabled |
+
+5. Save.
+6. Run **Build Now** once if Jenkins needs to discover the parameters. This registration build may fail because its parameters are empty.
+7. Return to the job and confirm **Build with Parameters** is available.
+
+### 3. Select the previous known-good image
+
+Open:
+
+```text
+https://hub.docker.com/r/jg2002/dat6005-study-planner/tags
+```
+
+Choose:
+
+- the image currently deployed to production;
+- an earlier successful, versioned image for rollback.
+
+Release tags use the Jenkins build number and commit:
 
 ```text
 1.0.12-a1b2c3d4
 ```
 
-The example means Jenkins build 12 from Git commit `a1b2c3d4`. Record the actual tag used in staging and production.
+The example means Jenkins build 12 from commit `a1b2c3d4`. Do not use `latest` or `local`.
 
-To demonstrate rollback:
+### 4. Record the current production image and health
 
-1. identify the previous successful image tag;
-2. rerun the deployment with that tag;
-3. verify health;
-4. record the recovery steps and time.
+In PowerShell:
 
-This is stronger than describing rollback theoretically.
+```powershell
+$key = "$env:USERPROFILE\.ssh\dat6005.pem"
+$controlPublic = Read-Host "Control public IPv4"
+$productionPrivate = Read-Host "Production private IPv4"
+$productionPublic = Read-Host "Production public IPv4"
+
+ssh `
+  -i $key `
+  -J "ec2-user@$controlPublic" `
+  "ec2-user@$productionPrivate"
+```
+
+On production:
+
+```bash
+sudo docker inspect \
+  dat6005-study-planner \
+  --format '{{.Config.Image}}'
+
+curl --fail http://localhost:8080/q/health/ready
+exit
+```
+
+Record the current image exactly.
+
+### 5. Start the rollback timer
+
+```powershell
+$rollbackStart = Get-Date
+$rollbackStart
+```
+
+### 6. Run the rollback
+
+Open:
+
+```text
+DAT6005-Rollback → Build with Parameters
+```
+
+Enter:
+
+| Parameter | Value |
+|---|---|
+| `CONTROL_HOST` | Current control public IPv4 |
+| `PRODUCTION_PUBLIC_HOST` | Current production public IPv4 |
+| `ROLLBACK_IMAGE` | Full previous image, such as `jg2002/dat6005-study-planner:1.0.19-a1b2c3d4` |
+| `EC2_USER` | `ec2-user` |
+
+Select **Build**. At the confirmation prompt, carefully verify the target image and select **Rollback**.
+
+The rollback job:
+
+1. reuses `aws-ec2-ssh-key`, `aws-control-known-hosts` and `grafana-admin-password`;
+2. connects to the existing Ansible control node;
+3. runs the same playbook with `--limit production`;
+4. passes the previous image as `app_image`;
+5. waits for Quarkus readiness;
+6. archives `rollback-image.txt` and `rollback-health.json`.
+
+### 7. Record the completion time
+
+```powershell
+$rollbackEnd = Get-Date
+$rollbackDuration = $rollbackEnd - $rollbackStart
+
+$rollbackEnd
+$rollbackDuration
+```
+
+### 8. Verify the restored image
+
+Reconnect to production:
+
+```powershell
+ssh `
+  -i $key `
+  -J "ec2-user@$controlPublic" `
+  "ec2-user@$productionPrivate"
+```
+
+Run:
+
+```bash
+sudo docker inspect \
+  dat6005-study-planner \
+  --format '{{.Config.Image}}'
+
+curl --fail http://localhost:8080/q/health/ready
+exit
+```
+
+The image must match `ROLLBACK_IMAGE` and readiness must return `UP`.
+
+Open Swagger UI:
+
+```powershell
+Start-Process "http://${productionPublic}:8080/q/swagger-ui/"
+```
+
+### 9. Return production to the preferred release
+
+After recording rollback evidence, use the rollback job again with the newer known-good image, or rerun the normal parameterised deployment pipeline. Verify readiness once more. Record which image remains deployed when evidence gathering finishes.
 
 ### Phase 11 evidence to capture
 
 | Filename | Capture | WRIT1 purpose |
 |---|---|---|
-| `54-version-traceability-table.png` | Commit, Jenkins build, Docker tag, staging and production mapping | End-to-end traceability |
-| `55-previous-image-tag.png` | Docker Hub previous successful release tag | Identifies rollback artefact |
-| `56-rollback-ansible-recap.png` | Ansible redeploying the previous production tag with `failed=0` | Recovery automation |
-| `57-rollback-health-restored.png` | Production readiness after rollback plus recorded elapsed time | Recovery/MTTR evidence |
+| `54-version-traceability-table.png` | A small table containing commit, Jenkins build, Docker tag, staging and production | End-to-end traceability |
+| `55-previous-image-tag.png` | Docker Hub showing current and previous versioned tags | Identifies the recovery artefact |
+| `56-rollback-approval.png` | Jenkins asking for confirmation of the exact rollback image | Controlled recovery |
+| `57-rollback-ansible-recap.png` | Production play recap with `unreachable=0` and `failed=0` | Automated recovery |
+| `58-rollback-health-restored.png` | Restored image, readiness `UP` and measured duration | Recovery result and MTTR evidence |
 
 Use a controlled rollback between two known-good versions. Do not deliberately introduce a security or data-loss failure.
 
-## Phase 12 — Collect report evidence
+## Phase 12 — Complete production operation and monitoring evidence
 
-Capture evidence as the work progresses:
+Phase 10 proves deployment, but the report also needs clear **Operate** and **Monitor** evidence.
 
-| Lifecycle stage | Evidence |
+### 1. Capture the production container state
+
+Connect through the control node:
+
+```powershell
+ssh `
+  -i $key `
+  -J "ec2-user@$controlPublic" `
+  "ec2-user@$productionPrivate"
+```
+
+On production:
+
+```bash
+sudo docker ps
+
+sudo docker compose \
+  -f /opt/dat6005-study-planner/compose.yaml \
+  ps
+```
+
+Capture the application, Prometheus and Grafana containers. Exit:
+
+```bash
+exit
+```
+
+Save:
+
+```text
+53-ec2-running-containers.png
+```
+
+### 2. Capture production Prometheus
+
+```powershell
+Start-Process "http://${productionPublic}:9090/targets"
+```
+
+Capture the `study-planner` target as `UP`:
+
+```text
+59-production-prometheus-target-up.png
+```
+
+### 3. Generate production traffic
+
+```powershell
+1..20 | ForEach-Object {
+    curl.exe "http://${productionPublic}:8080/api/tasks"
+}
+```
+
+Create and complete a task through production Swagger UI so the custom task metrics change.
+
+### 4. Capture production Grafana
+
+Open:
+
+```powershell
+Start-Process "http://${productionPublic}:3000"
+```
+
+Log in with:
+
+- username: `admin`;
+- password: the value stored in Jenkins as `grafana-admin-password`.
+
+Capture:
+
+```text
+60-production-grafana-dashboard.png
+61-production-metrics-after-traffic.png
+```
+
+These prove operational feedback from the deployed cloud environment rather than only local monitoring.
+
+### 5. Optional controlled monitoring interruption
+
+Only if time permits, stop the application container briefly on production, observe Prometheus `up` change, then immediately restart it:
+
+```bash
+sudo docker stop dat6005-study-planner
+sudo docker start dat6005-study-planner
+```
+
+Verify readiness after restart. Save a combined failure/recovery figure:
+
+```text
+62-production-monitoring-recovery.png
+```
+
+Do not perform this while a rollback or deployment build is running.
+
+## Phase 13 — Audit and organise the evidence
+
+### Evidence already captured through Phase 10
+
+The following files are recorded as available under:
+
+```text
+C:\Users\Admin123\Downloads\DAT6005\docs\evidence
+```
+
+| Area | Captured files |
 |---|---|
-| Plan | user stories, architecture, task board and timeline |
-| Code | API screenshots, important code excerpts, commit history |
-| Build | Maven/Jenkins build logs and packaged JAR |
-| Test | test code, JUnit result, JaCoCo report and failed-test example |
-| Release | Docker image tags and Docker Hub repository |
-| Deploy | Ansible output, staging approval and production deployment |
-| Operate | health checks, container state and operational commands |
-| Monitor | Prometheus target, metrics query and Grafana dashboard |
-| Feedback | GitHub webhook and Jenkins build association |
-| Recovery | rollback evidence and recovery time |
+| Development environment | `01-development-tool-versions-docker.png`, `01-development-tool-versions.png`, `02-docker-engine-running.png`, `03-vscode-extensions.png` |
+| Maven/Quarkus | `04-maven-build-success.png`, `05-jacoco-coverage.png`, `06-quarkus-dev-startup.png`, `06-quarkus-fast-jar.png`, `07-swagger-ui.png`, `08-swagger-execute.png`, `09-quarkus-readiness.png` |
+| Local containers/monitoring | `10-docker-image-build.png`, `11-compose-services.png`, `12-docker-images.png`, `13-promotheus-target-up.png`, `14-grafana-dashboard.png`, `15-metrics-after-traffic.png` |
+| Jenkins setup | `17-jenkins-docker-compose.png`, `17-jenkins-running.png`, `18-jenkins-plugins.png`, `19-jenkins-build-tools.png`, `23-jenkins-credential-ids.png`, `24-multibranch-configuration.png` |
+| GitHub/CI/release | `20-github-repository.png`, `21-github-commit-history.png`, `25-github-webhook-200.png`, `27-jenkins-github-trigger.png`, `28-jenkins-stage-view.png`, `29-jenkins-test-results.png`, `30-jenkins-coverage-artifact.png`, `31-dockerhub-release-tag.png` |
+| AWS/Ansible | `36-control-security-group.png`, `37-managed-security-group.png`, `40-aws-jenkins-credentials-ids.png`, `41-ansible-version-control-node.png`, `42-ansible-syntax-check.png`, `43-ansible-ping.png`, `45-amazon-linux-docker-install.png` |
+| Staging/production | `46-complete-jenkins-stage-view.png`, `47-staging-ansible-recap.png`, `48-staging-health.png`, `48-staging-swaggerui.png`, `49-production-approval.png`, `50-same-image-promotion-production.png`, `50-same-image-promotion-staging.png`, `51-production-ansible-recap.png`, `52-production-swaggerui.png` |
+
+Correct the Prometheus filename typo:
+
+```powershell
+Rename-Item `
+  C:\Users\Admin123\Downloads\DAT6005\docs\evidence\13-promotheus-target-up.png `
+  13-prometheus-target-up.png
+```
+
+### Outstanding core evidence
+
+Collect:
+
+- `53-ec2-running-containers.png`;
+- Phase 11 files `54`–`58`;
+- production monitoring files `59`–`61`;
+- optional `62-production-monitoring-recovery.png`.
+
+Useful but non-essential evidence not currently listed as captured:
+
+| Filename | Why it may help |
+|---|---|
+| `22-git-log.png` | A concise terminal view of commit traceability |
+| `26-ngrok-webhook.png` | Additional proof of ngrok forwarding; `25` and `27` already prove the trigger |
+| `35-ec2-three-instance-topology.png` | EC2 table showing control, staging and production together |
+| `38-ec2-instance-details.png` | AMI, instance type, VPC and subnet configuration |
+| `39-ssh-fingerprint-verification.png` | Secure host-identity verification |
+| `44-ansible-inventory-redacted.png` | Staging/production inventory grouping |
+
+Only backfill these if they strengthen a report figure. They are not all required because equivalent evidence already exists.
+
+### Backfill selected challenge evidence from Jenkins history
+
+Open failed Jenkins builds and search their console output for:
+
+| Filename | Search text | Challenge |
+|---|---|---|
+| `63-challenge-buildkit.png` | `the --mount option requires BuildKit` | Missing Buildx |
+| `64-challenge-smoke-network.png` | repeated `localhost:18080/q/health/ready` | Container-local networking |
+| `65-challenge-ssh-agent-plugin.png` | `No such DSL method 'sshagent'` | Missing Jenkins plugin |
+| `66-challenge-ansible-python.png` | `Requires-Python >=3.11` and later `Python 3.13.18` | Runtime compatibility |
+| `67-challenge-known-host-permission.png` | `managed-known-hosts: Permission denied` | Repeatability/idempotency |
+| `68-challenge-host-key-change.png` | `Host key verification failed` | EC2 public-IP/known-host update |
+| `69-challenge-grafana-password.png` | `length >= 12` | Secret validation |
+
+You do not need all seven in the report. Retain them, then select three or four that demonstrate different types of reasoning.
+
+### Evidence handling rules
 
 Redact:
 
@@ -923,9 +1241,7 @@ Redact:
 - ngrok authentication details;
 - personal account information.
 
-### Phase 12 report-evidence index
-
-Create a small spreadsheet or table with:
+Create an evidence index:
 
 | Figure number | Screenshot filename | Lifecycle stage | What it proves | Included in report? |
 |---|---|---|---|---|
@@ -933,24 +1249,79 @@ Create a small spreadsheet or table with:
 | Figure 2 | `28-jenkins-stage-view.png` | Build/Test/Release | Successful automated CI | Yes |
 | ... | ... | ... | ... | ... |
 
-Do not place all 57 screenshots in the report. Select the clearest evidence for each criterion and keep the remainder as supporting evidence. Combine related screenshots into readable labelled figures where useful.
+Do not place every screenshot in the report. Select the clearest evidence for each criterion and retain the rest as supporting evidence.
 
-## Suggested implementation sequence
+## Phase 14 — Write, validate and submit WRIT1
 
-1. Run and test the Java application locally.
-2. Commit the baseline application.
-3. Add and commit tests.
-4. Add and commit Docker support.
-5. Add and commit local monitoring.
-6. Start Jenkins.
-7. Add and commit the Jenkinsfile.
-8. Configure the GitHub webhook.
-9. Create one Amazon Linux Ansible control instance and two Amazon Linux managed instances.
-10. Add and commit Ansible deployment.
-11. Run the complete pipeline.
-12. Demonstrate a failure and correction.
-13. Demonstrate rollback.
-14. Write the report from collected evidence.
+1. Use `DAT6005-WRIT1-report-skeleton.md`.
+2. Keep the 60% lifecycle section as the largest section.
+3. Convert screenshot groups into labelled figures rather than pasting full-screen images.
+4. Refer to every figure in the prose and explain what it proves.
+5. Write the challenges section using observed evidence, diagnosis, solution and learning.
+6. Include the rollback duration and the exact immutable image relationship.
+7. Add Harvard citations and the AI-use acknowledgement.
+8. Apply the brief's formatting:
+   - Arial 12 pt;
+   - 1.5 line spacing;
+   - justified body text;
+   - page numbers;
+   - numbered figure/table captions;
+   - automatic contents and lists of figures/tables.
+9. Check the final word count against the 3,000-word requirement.
+10. Export as:
+
+```text
+ST20313779 DAT6005 WRIT1.pdf
+```
+
+11. Reopen the PDF and inspect every page, figure and hyperlink.
+12. Confirm no screenshot exposes:
+    - AWS account ID;
+    - full public/private IP addresses if redaction is required;
+    - tokens, passwords or key contents;
+    - ngrok authentication data;
+    - Jenkins credential values.
+13. Submit by Friday 18 December 2026 at 4:00 pm.
+
+### AWS cost cleanup
+
+After all evidence is safely stored:
+
+1. In **EC2 → Instances**, select all three DAT6005 instances.
+2. Select **Instance state → Stop instance** if you may need another short evidence session.
+3. After the report is final, select **Instance state → Terminate instance**.
+4. Open **EC2 → Volumes** and delete any unattached DAT6005 EBS volumes that were not configured for delete-on-termination.
+5. Release any Elastic IPs if any were created.
+6. Delete the two DAT6005 security groups after all attached instances/network interfaces are gone.
+7. Retain the local `.pem` only until the assessment no longer needs the instances, then archive or destroy it securely.
+8. Check **Billing and Cost Management** to confirm no unexpected resources remain.
+
+## Current status and remaining sequence
+
+Completed:
+
+1. local Java/Quarkus build, tests, coverage and Swagger UI;
+2. Docker image and local monitored Compose stack;
+3. GitHub repository, meaningful commits and webhook;
+4. Jenkins CI, Buildx image build, container smoke test and Docker Hub release;
+5. three-instance AWS topology and security groups;
+6. Ansible control-node setup and managed-node connectivity;
+7. staging deployment, health verification and Swagger UI;
+8. manual production approval and production deployment;
+9. immutable image promotion evidence.
+
+Remaining:
+
+1. capture `53-ec2-running-containers.png`;
+2. perform the controlled rollback and collect `54`–`58`;
+3. capture production Prometheus/Grafana evidence `59`–`61`;
+4. optionally capture controlled monitoring recovery `62`;
+5. backfill three or four challenge screenshots `63`–`69`;
+6. build the report evidence index;
+7. write and critically edit the report;
+8. verify references, word count, AI acknowledgement and PDF;
+9. submit;
+10. stop/terminate AWS resources after preserving evidence.
 
 ## Important limitations to discuss critically
 

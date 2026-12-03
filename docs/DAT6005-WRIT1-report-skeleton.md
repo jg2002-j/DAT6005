@@ -35,17 +35,19 @@ The implementation plan lists all supporting screenshots. Use a smaller, readabl
 | Figure 3 — Maven tests and coverage | `04-maven-build-success.png`, `05-jacoco-coverage.png` | Automated testing and quality gate |
 | Figure 4 — Swagger UI case study | `07-swagger-ui.png`, `08-swagger-execute.png` | Working application functionality |
 | Figure 5 — local monitored stack | `11-compose-services.png`, `13-prometheus-target-up.png`, `14-grafana-dashboard.png` | Containerised operation and monitoring |
-| Figure 6 — event-driven trigger | `25-github-webhook-200.png`, `26-ngrok-webhook.png`, `27-jenkins-github-trigger.png` | Git push automatically starts Jenkins |
+| Figure 6 — event-driven trigger | `25-github-webhook-200.png`, `27-jenkins-github-trigger.png` | Git push automatically starts Jenkins |
 | Figure 7 — CI and released image | `28-jenkins-stage-view.png`, `31-dockerhub-release-tag.png` | Automated build, test and release |
-| Figure 8 — AWS topology/security | `35-ec2-three-instance-topology.png`, `36-control-security-group.png`, `37-managed-security-group.png` | IaaS environments and network controls |
+| Figure 8 — AWS topology/security | Create a topology diagram and combine it with `36-control-security-group.png`, `37-managed-security-group.png` | IaaS environments and network controls |
 | Figure 9 — Ansible readiness | `41-ansible-version-control-node.png`, `42-ansible-syntax-check.png`, `43-ansible-ping.png` | Control/managed-node configuration |
-| Figure 10 — staging deployment | `47-staging-ansible-recap.png`, `48-staging-health.png` | Automated staging and verification |
-| Figure 11 — controlled production promotion | `49-production-approval.png`, `50-same-image-promotion.png`, `51-production-ansible-recap.png` | Continuous delivery and immutable promotion |
-| Figure 12 — operational monitoring | `52-production-swagger.png`, cloud Grafana dashboard | Deployed functionality and feedback |
-| Figure 13 — rollback | `55-previous-image-tag.png`, `56-rollback-ansible-recap.png`, `57-rollback-health-restored.png` | Automated recovery |
-| Figure 14 — selected troubleshooting evidence | `16-grafana-port-challenge.png`, `32-buildkit-challenge.png`, `33-smoke-network-challenge.png` | Critical problem solving |
+| Figure 10 — staging deployment | `47-staging-ansible-recap.png`, `48-staging-health.png`, `48-staging-swaggerui.png` | Automated staging and verification |
+| Figure 11 — controlled production promotion | `49-production-approval.png`, both `50-same-image-promotion-*.png` files, `51-production-ansible-recap.png` | Continuous delivery and immutable promotion |
+| Figure 12 — production operation/monitoring | `52-production-swaggerui.png`, `53-ec2-running-containers.png`, `59-production-prometheus-target-up.png`, `60-production-grafana-dashboard.png` | Deployed functionality and feedback |
+| Figure 13 — rollback | `55-previous-image-tag.png`, `57-rollback-ansible-recap.png`, `58-rollback-health-restored.png` | Automated recovery |
+| Figure 14 — selected troubleshooting evidence | Select three or four files from `63-challenge-*` through `69-challenge-*` | Critical problem solving |
 
 Combine related screenshots into labelled figures so they remain readable. Place extra evidence in your retained evidence folder, not automatically in an appendix.
+
+Current status: Phases 1–10 are complete. Phase 11 rollback, final production monitoring and report assembly remain.
 
 ---
 
@@ -249,7 +251,7 @@ Evidence:
 
 - `29-jenkins-test-results.png`;
 - `05-jacoco-coverage.png`;
-- a combined failed/fixed Jenkins figure using `32-buildkit-challenge.png` or `33-smoke-network-challenge.png`;
+- a combined failed/fixed Jenkins figure using `63-challenge-buildkit.png` or `64-challenge-smoke-network.png`;
 - a short excerpt from `StudyTaskServiceTest` or `StudyTaskResourceIT`.
 
 ## 3.5 Release — approximately 200 words
@@ -277,7 +279,8 @@ Discuss immutable promotion:
 Evidence:
 
 - `31-dockerhub-release-tag.png`;
-- `50-same-image-promotion.png`;
+- `50-same-image-promotion-staging.png`;
+- `50-same-image-promotion-production.png`;
 - a completed table recording the actual commit, Jenkins build, image and environments.
 
 ## 3.6 Deploy — approximately 300 words
@@ -316,17 +319,22 @@ Evaluate personal-account constraints such as finite student credit, delayed bil
 
 Include rollback:
 
-- previous image tag;
-- playbook redeployment;
-- measured recovery time.
+- a separate version-controlled `Jenkinsfile.rollback`;
+- a dedicated Jenkins rollback job using Pipeline script from SCM;
+- validation that the target belongs to `jg2002/dat6005-study-planner` and is not `latest`;
+- manual confirmation of the exact rollback image;
+- reuse of the production Ansible inventory/playbook with `--limit production`;
+- the previous image tag;
+- readiness verification and measured recovery time;
+- restoration of the preferred release after evidence collection.
 
 Evidence:
 
 - `25-github-webhook-200.png`;
 - `43-ansible-ping.png` and `47-staging-ansible-recap.png`;
 - `49-production-approval.png`;
-- `50-same-image-promotion.png` and `51-production-ansible-recap.png`;
-- `56-rollback-ansible-recap.png`.
+- both `50-same-image-promotion-*.png` files and `51-production-ansible-recap.png`;
+- `57-rollback-ansible-recap.png` and `58-rollback-health-restored.png`.
 
 ## 3.7 Operate — approximately 220 words
 
@@ -356,7 +364,11 @@ Critically evaluate:
 - no high availability;
 - SSH and exposed ports require strict firewall rules.
 
-Evidence: `53-ec2-running-containers.png` plus a short sanitised container-log excerpt.
+Evidence:
+
+- outstanding `53-ec2-running-containers.png`;
+- a short sanitised production container-log excerpt;
+- `52-production-swaggerui.png` as evidence that the operational API documentation is available.
 
 ## 3.8 Monitor — approximately 230 words
 
@@ -390,9 +402,11 @@ Critically evaluate:
 
 Evidence:
 
-- `13-prometheus-target-up.png` for the local baseline and an equivalent EC2 target screenshot;
-- `14-grafana-dashboard.png` and the production Grafana dashboard;
-- `57-rollback-health-restored.png` or a monitored stop/recovery figure.
+- `13-prometheus-target-up.png` for the local baseline;
+- `14-grafana-dashboard.png` and `15-metrics-after-traffic.png` for local monitoring;
+- outstanding `59-production-prometheus-target-up.png`;
+- outstanding `60-production-grafana-dashboard.png` and `61-production-metrics-after-traffic.png`;
+- optional `62-production-monitoring-recovery.png`.
 
 ---
 
@@ -404,18 +418,26 @@ Use a structured table before detailed analysis:
 |---|---|---|---|---|
 | Docker engine unavailable initially | Docker Desktop stopped | Client existed but API failed | Start engine and verify server | `02-docker-engine-running.png` supports the resolved state |
 | Grafana image could not be pulled | Requested `13.4.0` tag did not exist | Compared Compose output with registry tags | Pin verified `13.3.2` release | Include the sanitised failed/passed pull output if retained |
-| Grafana returned an empty response | Host port was mapped to container port 3001 although Grafana listened on 3000 | Compared `docker compose ps` with Grafana logs | Map host 3001 to container 3000 | `16-grafana-port-challenge.png` |
-| Jenkins image build failed | BuildKit cache mounts were sent to the legacy builder | Read the Docker error and inspected the Jenkins Docker CLI plugins | Add Buildx and use `docker buildx build --load` | `32-buildkit-challenge.png` |
-| Jenkins smoke test timed out | `localhost` inside Jenkins referred to Jenkins while the application was a sibling container | Compared the successful container ID with repeated failed requests | Poll Docker health and check endpoints through `docker exec` | `33-smoke-network-challenge.png` |
+| Grafana returned an empty response | Host port was mapped to container port 3001 although Grafana listened on 3000 | Compared `docker compose ps` with Grafana logs | Map host 3001 to container 3000 | Optional backfill `70-challenge-grafana-port.png` |
+| Jenkins image build failed | BuildKit cache mounts were sent to the legacy builder | Read the Docker error and inspected the Jenkins Docker CLI plugins | Add Buildx and use `docker buildx build --load` | Backfill `63-challenge-buildkit.png` |
+| Jenkins smoke test timed out | `localhost` inside Jenkins referred to Jenkins while the application was a sibling container | Compared the successful container ID with repeated failed requests | Poll Docker health and check endpoints through `docker exec` | Backfill `64-challenge-smoke-network.png` |
 | GitHub could not initially trigger useful work | A webhook cannot create a Jenkins job | Checked webhook delivery and Jenkins job configuration | Create/scan the Multibranch Pipeline before retesting | `25-github-webhook-200.png` and `27-jenkins-github-trigger.png` |
+| AWS stages could not call `sshagent` | The Jenkins SSH Agent plugin was not installed | Jenkins reported that the pipeline DSL method did not exist | Install/enable the SSH Agent plugin | Backfill `65-challenge-ssh-agent-plugin.png` |
+| Ansible installation failed | Amazon Linux system Python 3.9 was below the selected Ansible requirement | `pip` listed incompatible Python requirements | Install isolated Python 3.13 and Ansible Core 2.22.1 | Backfill `66-challenge-ansible-python.png`; successful state in `41-ansible-version-control-node.png` |
+| Managed host-key upload failed on repeat run | A previous secret-file copy had restrictive permissions | First transfer succeeded; later SCP returned permission denied | Upload to a unique build-number path, then atomically replace and `chmod 600` | Backfill `67-challenge-known-host-permission.png` |
+| Control-node SSH suddenly failed | EC2 public IPv4 changed after stop/start while Jenkins retained the old pinned host entry | Compared the old/new public address and SSH verification error | Verify the new fingerprint and update `aws-control-known-hosts` | Backfill `68-challenge-host-key-change.png` |
+| Grafana password validation failed | The initial secret `grafana` was fewer than 12 characters | Ansible assertion showed the failed length policy | Generate and store a stronger secret-text credential | Backfill `69-challenge-grafana-password.png` |
 
-For two or three genuine challenges:
+Select three or four challenges that cover different parts of the lifecycle. Strong choices are BuildKit, sibling-container networking, Python/Ansible compatibility and repeatable SSH host-key management.
+
+For each selected challenge:
 
 1. describe the observed symptom;
 2. show evidence-based diagnosis;
 3. explain alternative solutions considered;
 4. justify the selected solution;
-5. explain what was learned.
+5. state the verified outcome;
+6. explain what was learned.
 
 Do not invent failures or results.
 

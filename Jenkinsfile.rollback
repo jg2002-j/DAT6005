@@ -1,0 +1,159 @@
+pipeline {
+    agent any
+
+    options {
+        disableConcurrentBuilds()
+        timestamps()
+        timeout(time: 20, unit: 'MINUTES')
+    }
+
+    parameters {
+        string(
+            name: 'CONTROL_HOST',
+            defaultValue: '',
+            description: 'Public IPv4 address or DNS name of the Ansible control node.'
+        )
+        string(
+            name: 'PRODUCTION_PUBLIC_HOST',
+            defaultValue: '',
+            description: 'Public IPv4 address used to verify production after rollback.'
+        )
+        string(
+            name: 'ROLLBACK_IMAGE',
+            defaultValue: '',
+            description: 'Previous known-good image, for example jg2002/dat6005-study-planner:1.0.19-a1b2c3d4'
+        )
+        string(
+            name: 'EC2_USER',
+            defaultValue: 'ec2-user',
+            description: 'SSH user for Amazon Linux 2023.'
+        )
+    }
+
+    stages {
+        stage('Validate rollback request') {
+            steps {
+                script {
+                    String image = params.ROLLBACK_IMAGE?.trim()
+
+                    if (!params.CONTROL_HOST?.trim()
+                            || !params.PRODUCTION_PUBLIC_HOST?.trim()
+                            || !params.EC2_USER?.trim()) {
+                        error('Control host, production host and EC2 user are required.')
+                    }
+
+                    if (!image?.startsWith('jg2002/dat6005-study-planner:')) {
+                        error(
+                            'ROLLBACK_IMAGE must be a versioned jg2002/dat6005-study-planner image.'
+                        )
+                    }
+
+                    if (image.endsWith(':latest')) {
+                        error('The mutable latest tag cannot be used for rollback.')
+                    }
+
+                    env.TARGET_IMAGE = image
+                }
+
+                input(
+                    message: "Rollback production to ${env.TARGET_IMAGE}?",
+                    ok: 'Rollback'
+                )
+            }
+        }
+
+        stage('Rollback production') {
+            steps {
+                withCredentials([
+                    string(
+                        credentialsId: 'grafana-admin-password',
+                        variable: 'GRAFANA_ADMIN_PASSWORD'
+                    ),
+                    file(
+                        credentialsId: 'aws-control-known-hosts',
+                        variable: 'AWS_CONTROL_KNOWN_HOSTS'
+                    )
+                ]) {
+                    sshagent(
+                        credentials: ['aws-ec2-ssh-key']
+                    ) {
+                        sh '''
+                            set -e
+
+                            install -d \
+                              -m 700 \
+                              "${HOME}/.ssh"
+
+                            install \
+                              -m 600 \
+                              "${AWS_CONTROL_KNOWN_HOSTS}" \
+                              "${HOME}/.ssh/known_hosts"
+
+                            printf '%s' "${GRAFANA_ADMIN_PASSWORD}" \
+                              | ssh \
+                                  -A \
+                                  -o BatchMode=yes \
+                                  "${EC2_USER}@${CONTROL_HOST}" \
+                                  'umask 077; cat > "${HOME}/dat6005-deployment/.grafana-password"'
+
+                            ssh \
+                              -A \
+                              -o BatchMode=yes \
+                              "${EC2_USER}@${CONTROL_HOST}" \
+                              "APP_IMAGE='${TARGET_IMAGE}' bash -se" <<'EOF'
+set -e
+
+cd "${HOME}/dat6005-deployment"
+
+test -f ansible/inventory.ini
+test -f ansible/deploy.yaml
+
+export ANSIBLE_CONFIG="${HOME}/dat6005-deployment/ansible/ansible.cfg"
+export GRAFANA_ADMIN_PASSWORD="$(cat .grafana-password)"
+
+trap 'rm -f .grafana-password' EXIT
+
+"${HOME}/ansible-venv/bin/ansible-playbook" \
+  -i ansible/inventory.ini \
+  ansible/deploy.yaml \
+  --limit production \
+  -e "app_image=${APP_IMAGE}"
+EOF
+
+                            curl \
+                              --fail \
+                              --silent \
+                              "http://${PRODUCTION_PUBLIC_HOST}:8080/q/health/ready" \
+                              > rollback-health.json
+
+                            printf '%s\n' "${TARGET_IMAGE}" \
+                              > rollback-image.txt
+                        '''
+                    }
+                }
+
+                archiveArtifacts(
+                    artifacts: 'rollback-health.json,rollback-image.txt'
+                )
+            }
+        }
+    }
+
+    post {
+        success {
+            echo "Production rollback to ${env.TARGET_IMAGE} completed successfully."
+        }
+
+        failure {
+            echo 'Rollback failed. Production state must be checked before retrying.'
+        }
+
+        always {
+            cleanWs(
+                deleteDirs: true,
+                disableDeferredWipeout: true,
+                notFailBuild: true
+            )
+        }
+    }
+}
